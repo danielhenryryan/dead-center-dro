@@ -116,6 +116,31 @@ USB-C PD adapter -> 4 m USB-C cable -> PD trigger (9 V) -> 2 A fuse -> rocker sw
 | Grounds | One common ground point for power | Decided |
 | Socket supply protection | A 0.2 to 0.5 A resettable fuse on each socket's 5 V pin | Proposed |
 
+### USB-C cable and its screw cap
+
+The power cable enters through a threaded nipple on the base's rear face, and
+a printed cap screws on behind the plug so a tug on the cable cannot pull it
+out. Measured on the cable in use (round cable, knurled metal plug):
+
+| What | Size |
+|---|---|
+| Cable diameter | 5.98 mm |
+| Plug, cable end to metal tip | 32.94 mm |
+| Smooth rear cap | 9.99 mm diameter, 5.96 mm long |
+| Knurled collar | 11.29 mm diameter, 9.69 mm long |
+| Front body, collar to metal | 10.48 mm long; flat section 9.87 x 5.74 mm |
+| Metal tip | 6.99 mm long |
+| Plug seated in the PD trigger: base's rear face to the plug's cable end | 27.7 mm |
+
+- The cap is orange PETG, like the knob. Its depth is set from the 27.7 mm
+  figure with 0.5 mm of end play, and it closes against the base's rear face
+  so tightening it cannot press the plug into the socket.
+- The socket, not the opening, is what stops the plug. The PD trigger's
+  socket sits about 4.5 mm further out than the housing model first assumed.
+- A different cable needs the 27.7 mm figure measured again and a new cap.
+
+Status: **Decided**, measured on the bench. The cap is not printed yet.
+
 ## Where the controls sit under the screen
 
 The footer labels are placed from these, in `core/src/dc_controls.c`. X is
