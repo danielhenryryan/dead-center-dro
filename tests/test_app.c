@@ -1,0 +1,338 @@
+#include "dc/dc_app.h"
+#include "dc_test.h"
+
+#include <string.h>
+
+/* A stand-in for flash storage. */
+static uint8_t disk[DC_SETTINGS_MAX_BYTES];
+static size_t disk_len;
+static int disk_writes;
+
+static size_t disk_load(void *ctx, uint8_t *buf, size_t cap)
+{
+    (void)ctx;
+    if (disk_len > cap) return 0;
+    memcpy(buf, disk, disk_len);
+    return disk_len;
+}
+
+static bool disk_save(void *ctx, const uint8_t *buf, size_t len)
+{
+    (void)ctx;
+    if (len > sizeof disk) return false;
+    memcpy(disk, buf, len);
+    disk_len = len;
+    disk_writes++;
+    return true;
+}
+
+static const dc_store_t store = { NULL, disk_load, disk_save };
+static dc_app_t app;
+static uint64_t now;
+
+static void power_on(void)
+{
+    now += 1000000;
+    dc_app_init(&app, &store, now);
+}
+
+static void press(dc_input_t in)
+{
+    now += 200000;
+    dc_app_input(&app, in, 0, now);
+}
+
+static void turn(int detents)
+{
+    now += 200000;
+    dc_app_input(&app, DC_IN_TURN, detents, now);
+}
+
+static void tick(uint64_t us)
+{
+    now += us;
+    dc_app_tick(&app, now, DC_PRESENT_UNKNOWN);
+}
+
+static void pulses(int count, uint32_t dt)
+{
+    for (int i = 0; i < count; i++) {
+        now += dt;
+        dc_app_pulse(&app, now);
+    }
+}
+
+static void walk_setup(bool with_pickup)
+{
+    press(DC_IN_PUSH); /* welcome */
+    press(DC_IN_MODE); press(DC_IN_MATL); press(DC_IN_SET); press(DC_IN_MUTE);
+    turn(1); press(DC_IN_PUSH);
+    press(DC_IN_PUSH); /* controls done -> Wi-Fi */
+    turn(1);           /* "skip for now" */
+    press(DC_IN_PUSH); /* -> pickup */
+    if (with_pickup) {
+        pulses(8, 150000);
+        press(DC_IN_PUSH);
+    } else {
+        press(DC_IN_SET);
+    }
+    press(DC_IN_PUSH); /* finish */
+}
+
+static void first_power_on_runs_setup(void)
+{
+    disk_len = 0;
+    power_on();
+    CHECK_EQ(dc_app_context(&app), DC_CTX_BOOT);
+    press(DC_IN_SET); /* any control only skips the animation */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_WELCOME);
+
+    press(DC_IN_MODE); /* nothing but the knob works on the welcome step */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_WELCOME);
+    press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_CONTROLS);
+
+    /* Every control has to be tried before the step completes. */
+    press(DC_IN_MODE); press(DC_IN_MATL); press(DC_IN_SET); press(DC_IN_MUTE); press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_CONTROLS);
+    CHECK(!app.settings.muted); /* MUTE was only being tried, not used */
+    turn(-1);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_CONTROLS_DONE);
+    press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_WIFI);
+
+    /* Wi-Fi with a phone: the platform is asked to start the setup network. */
+    CHECK_EQ(app.wifi_choice, 0);
+    press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_WIFI_PHONE);
+    CHECK(app.wifi_portal);
+    dc_app_wifi_result(&app, true);
+    CHECK(!app.wifi_portal);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_PICKUP);
+
+    /* The pickup step waits until all eight magnets have gone past. */
+    pulses(7, 150000);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_PICKUP);
+    pulses(1, 150000);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_PICKUP_OK);
+    press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_DONE);
+    CHECK(!app.settings.setup_done);
+    press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
+    CHECK(app.settings.setup_done);
+    CHECK_EQ(app.settings.pickup_ppr, 8);
+
+    /* Saved after a short settle, not on every change. */
+    int before = disk_writes;
+    tick(1200000);
+    CHECK_EQ(disk_writes, before + 1);
+    tick(1200000);
+    CHECK_EQ(disk_writes, before + 1);
+}
+
+static void comes_back_on_the_last_screen(void)
+{
+    disk_len = 0;
+    power_on();
+    press(DC_IN_PUSH);
+    walk_setup(true);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
+    press(DC_IN_MODE);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_FEEDS);
+    press(DC_IN_MODE);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SYSTEM);
+    tick(1200000);
+
+    power_on(); /* power cycle */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_BOOT);
+    dc_app_boot_done(&app);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SYSTEM);
+    press(DC_IN_MODE);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
+    tick(1200000);
+    power_on();
+    dc_app_boot_done(&app);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
+}
+
+static void damaged_settings_fall_back_to_setup(void)
+{
+    disk[5] ^= 0x40;
+    power_on();
+    dc_app_boot_done(&app);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_WELCOME);
+    CHECK_EQ(app.settings.target_rpm, 750);
+}
+
+static void a_pickup_plugged_in_later_is_noticed(void)
+{
+    disk_len = 0;
+    power_on();
+    press(DC_IN_PUSH);
+    walk_setup(false); /* pickup skipped */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
+    CHECK_EQ(app.settings.pickup_ppr, 0);
+    tick(1000);
+    CHECK_EQ(app.reading.health, DC_TACH_NOT_SET_UP);
+
+    pulses(2, 100000);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
+    pulses(1, 100000);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE_FOUND);
+    press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_PICKUP);
+    pulses(8, 150000);
+    press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE); /* straight back to work */
+    CHECK_EQ(app.settings.pickup_ppr, 8);
+
+    /* "Not now" is respected until the next power-up. */
+    disk_len = 0;
+    power_on();
+    press(DC_IN_PUSH);
+    walk_setup(false);
+    pulses(3, 100000);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE_FOUND);
+    press(DC_IN_MODE);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
+    pulses(10, 100000);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
+
+    /* With a presence line, plugging in is enough: no pulses needed. */
+    tick(1200000);
+    power_on();
+    dc_app_boot_done(&app);
+    now += 1000;
+    dc_app_tick(&app, now, DC_PRESENT_YES);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE_FOUND);
+}
+
+static void target_and_diameter_editing(void)
+{
+    disk_len = 0;
+    power_on();
+    press(DC_IN_PUSH);
+    walk_setup(true);
+
+    turn(5); /* the knob does nothing until editing is asked for */
+    CHECK_EQ(app.settings.target_rpm, 750);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
+
+    press(DC_IN_SET);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_EDIT_TARGET);
+    turn(3);
+    CHECK_EQ(dc_app_target_rpm(&app), 780);
+    press(DC_IN_MODE); /* cancel */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
+    CHECK_EQ(app.settings.target_rpm, 750);
+
+    press(DC_IN_PUSH);
+    turn(-4);
+    press(DC_IN_PUSH); /* save, move on to diameter */
+    CHECK_EQ(app.settings.target_rpm, 710);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_EDIT_DIA);
+    turn(25);
+    CHECK_EQ(dc_app_dia_thou(&app), 1250);
+    press(DC_IN_SET); /* "Done" saves too */
+    CHECK_EQ(app.settings.dia_thou, 1250);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
+
+    /* A fast spin moves in bigger steps, and values stop at the machine's limits. */
+    press(DC_IN_SET);
+    for (int i = 0; i < 100; i++) {
+        now += 20000;
+        dc_app_input(&app, DC_IN_TURN, 1, now);
+    }
+    CHECK_EQ(dc_app_target_rpm(&app), 2000);
+    for (int i = 0; i < 100; i++) {
+        now += 20000;
+        dc_app_input(&app, DC_IN_TURN, -1, now);
+    }
+    CHECK_EQ(dc_app_target_rpm(&app), 45);
+    press(DC_IN_MODE);
+    CHECK_EQ(app.settings.target_rpm, 710);
+}
+
+static void live_reading_and_mute(void)
+{
+    disk_len = 0;
+    power_on();
+    press(DC_IN_PUSH);
+    walk_setup(true);
+    tick(2000000);
+    CHECK_EQ(app.reading.health, DC_TACH_STOPPED);
+
+    pulses(40, 60000000u / (570u * 8u));
+    tick(100);
+    CHECK_EQ(app.reading.health, DC_TACH_LIVE);
+    CHECK_NEAR(app.shown_rpm, 570, 1);
+    CHECK_EQ(app.target_state, DC_TARGET_BELOW);
+    CHECK_NEAR(dc_app_deviation_rpm(&app), -180, 1);
+    CHECK_NEAR(dc_app_sfm_x10(&app), 1492, 4);
+    CHECK_EQ(dc_app_range(&app), 1);
+
+    press(DC_IN_MUTE);
+    CHECK(app.settings.muted);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
+    press(DC_IN_MUTE);
+    CHECK(!app.settings.muted);
+}
+
+static void lost_signal_message(void)
+{
+    disk_len = 0;
+    power_on();
+    press(DC_IN_PUSH);
+    walk_setup(true);
+    pulses(60, 60000000u / (800u * 8u));
+    tick(100000);
+    CHECK_EQ(app.reading.health, DC_TACH_LOST);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE_LOST);
+    CHECK_EQ(app.shown_rpm, 0);
+    CHECK_EQ(app.target_state, DC_TARGET_NONE);
+    press(DC_IN_PUSH); /* "clear message" */
+    tick(1000);
+    CHECK_EQ(app.reading.health, DC_TACH_STOPPED);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
+}
+
+static void setup_can_be_run_again(void)
+{
+    disk_len = 0;
+    power_on();
+    press(DC_IN_PUSH);
+    walk_setup(true);
+    press(DC_IN_MODE);
+    press(DC_IN_MODE);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SYSTEM);
+    press(DC_IN_SET);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_WELCOME);
+    press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_CONTROLS); /* a fresh run checks the controls again */
+    press(DC_IN_MODE); press(DC_IN_MATL); press(DC_IN_SET); press(DC_IN_MUTE);
+    turn(1); press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_CONTROLS_DONE);
+    /* Back steps work all the way through, without redoing what was done. */
+    press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_WIFI);
+    press(DC_IN_MODE);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_CONTROLS_DONE);
+    press(DC_IN_MODE);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_WELCOME);
+    press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_CONTROLS_DONE);
+}
+
+int main(void)
+{
+    first_power_on_runs_setup();
+    comes_back_on_the_last_screen();
+    damaged_settings_fall_back_to_setup();
+    a_pickup_plugged_in_later_is_noticed();
+    target_and_diameter_editing();
+    live_reading_and_mute();
+    lost_signal_message();
+    setup_can_be_run_again();
+    TEST_END();
+}

@@ -1,0 +1,358 @@
+#include "dc/dc_app.h"
+
+#include <string.h>
+
+#define SAVE_DELAY_US     1000000ULL /* settle time before settings are written */
+#define FAST_TURN_US      60000ULL   /* detents closer than this count as a fast spin */
+#define STRAY_WINDOW_US   5000000ULL
+#define PICKUP_BOUNCE_US  2000ULL
+
+static void mark_dirty(dc_app_t *app, uint64_t now_us)
+{
+    if (!app->dirty) app->dirty_since_us = now_us;
+    app->dirty = true;
+}
+
+static void start_tach(dc_app_t *app, uint64_t now_us)
+{
+    dc_tach_config_t cfg = dc_tach_default_config();
+    cfg.pulses_per_rev = app->settings.pickup_ppr;
+    dc_tach_init(&app->tach, &cfg, now_us);
+}
+
+void dc_app_init(dc_app_t *app, const dc_store_t *store, uint64_t now_us)
+{
+    memset(app, 0, sizeof *app);
+    app->store = store;
+    app->machine = dc_machine_clausing_1301();
+    dc_settings_defaults(&app->settings);
+    if (store && store->load) {
+        uint8_t buf[DC_SETTINGS_MAX_BYTES];
+        size_t n = store->load(store->ctx, buf, sizeof buf);
+        dc_settings_decode(&app->settings, buf, n); /* leaves defaults on any fault */
+    }
+    app->phase = DC_PHASE_BOOT;
+    app->screen = (dc_screen_t)app->settings.last_screen;
+    start_tach(app, now_us);
+}
+
+void dc_app_save_now(dc_app_t *app)
+{
+    app->dirty = false;
+    if (!app->store || !app->store->save) return;
+    uint8_t buf[DC_SETTINGS_MAX_BYTES];
+    size_t n = dc_settings_encode(&app->settings, buf, sizeof buf);
+    if (n) app->store->save(app->store->ctx, buf, n);
+}
+
+void dc_app_boot_done(dc_app_t *app)
+{
+    if (app->phase != DC_PHASE_BOOT) return;
+    if (app->settings.setup_done) {
+        app->phase = DC_PHASE_RUN;
+        app->screen = (dc_screen_t)app->settings.last_screen;
+    } else {
+        app->phase = DC_PHASE_SETUP;
+        app->setup_step = DC_SETUP_WELCOME;
+        app->setup_single = false;
+        app->controls_seen = 0;
+    }
+}
+
+dc_context_t dc_app_context(const dc_app_t *app)
+{
+    if (app->phase == DC_PHASE_BOOT) return DC_CTX_BOOT;
+    if (app->phase == DC_PHASE_SETUP) {
+        switch (app->setup_step) {
+        case DC_SETUP_WELCOME:    return DC_CTX_SETUP_WELCOME;
+        case DC_SETUP_CONTROLS:   return app->controls_seen == DC_CONTROLS_ALL ? DC_CTX_SETUP_CONTROLS_DONE : DC_CTX_SETUP_CONTROLS;
+        case DC_SETUP_WIFI:       return DC_CTX_SETUP_WIFI;
+        case DC_SETUP_WIFI_PHONE: return DC_CTX_SETUP_WIFI_PHONE;
+        case DC_SETUP_PICKUP:     return app->pickup_seen >= DC_PICKUP_MAGNETS ? DC_CTX_SETUP_PICKUP_OK : DC_CTX_SETUP_PICKUP;
+        default:                  return DC_CTX_SETUP_DONE;
+        }
+    }
+    switch (app->screen) {
+    case DC_SCREEN_FEEDS:  return DC_CTX_FEEDS;
+    case DC_SCREEN_SYSTEM: return DC_CTX_SYSTEM;
+    default: break;
+    }
+    if (app->edit == DC_EDIT_TARGET) return DC_CTX_EDIT_TARGET;
+    if (app->edit == DC_EDIT_DIA) return DC_CTX_EDIT_DIA;
+    if (app->reading.health == DC_TACH_LOST) return DC_CTX_SPINDLE_LOST;
+    if (app->pickup_found) return DC_CTX_SPINDLE_FOUND;
+    return DC_CTX_SPINDLE;
+}
+
+static void show_screen(dc_app_t *app, dc_screen_t s, uint64_t now_us)
+{
+    app->screen = s;
+    app->edit = DC_EDIT_NONE;
+    if (app->settings.last_screen != (uint8_t)s) {
+        app->settings.last_screen = (uint8_t)s;
+        mark_dirty(app, now_us);
+    }
+}
+
+static void begin_pickup_step(dc_app_t *app)
+{
+    app->setup_step = DC_SETUP_PICKUP;
+    app->pickup_seen = 0;
+    app->pickup_last_us = 0;
+}
+
+static void leave_setup(dc_app_t *app, uint64_t now_us)
+{
+    app->phase = DC_PHASE_RUN;
+    app->setup_single = false;
+    app->wifi_portal = false;
+    app->pickup_found = false;
+    app->stray_pulses = 0;
+    show_screen(app, DC_SCREEN_SPINDLE, now_us);
+}
+
+/* Leaving the pickup step, with the pickup either proven or skipped. */
+static void finish_pickup(dc_app_t *app, bool working, uint64_t now_us)
+{
+    app->settings.pickup_ppr = working ? DC_PICKUP_MAGNETS : 0;
+    start_tach(app, now_us);
+    mark_dirty(app, now_us);
+    if (app->setup_single) {
+        app->pickup_dismissed = !working;
+        leave_setup(app, now_us);
+    } else {
+        app->setup_step = DC_SETUP_DONE;
+    }
+}
+
+static uint32_t step_value(uint32_t value, int detents, uint32_t step, uint32_t lo, uint32_t hi)
+{
+    int64_t v = (int64_t)value + (int64_t)detents * (int64_t)step;
+    if (v < (int64_t)lo) v = lo;
+    if (v > (int64_t)hi) v = hi;
+    return (uint32_t)v;
+}
+
+static void setup_input(dc_app_t *app, dc_context_t ctx, dc_input_t in, int detents, uint64_t now_us)
+{
+    switch (ctx) {
+    case DC_CTX_SETUP_WELCOME:
+        app->setup_step = DC_SETUP_CONTROLS;
+        break;
+    case DC_CTX_SETUP_CONTROLS:
+        app->controls_seen |= (uint8_t)(1u << in);
+        break;
+    case DC_CTX_SETUP_CONTROLS_DONE:
+        if (in == DC_IN_MODE) app->setup_step = DC_SETUP_WELCOME;
+        else { app->setup_step = DC_SETUP_WIFI; app->wifi_choice = 0; }
+        break;
+    case DC_CTX_SETUP_WIFI:
+        if (in == DC_IN_MODE) {
+            app->setup_step = DC_SETUP_CONTROLS;
+        } else if (in == DC_IN_TURN) {
+            int c = (int)app->wifi_choice + (detents > 0 ? 1 : -1);
+            if (c < 0) c = 0;
+            if (c > DC_WIFI_CHOICES - 1) c = DC_WIFI_CHOICES - 1;
+            app->wifi_choice = (uint8_t)c;
+        } else if (app->wifi_choice == 0) {
+            app->setup_step = DC_SETUP_WIFI_PHONE;
+            app->wifi_portal = true;
+        } else {
+            begin_pickup_step(app);
+        }
+        break;
+    case DC_CTX_SETUP_WIFI_PHONE:
+        app->wifi_portal = false;
+        if (in == DC_IN_MODE) app->setup_step = DC_SETUP_WIFI;
+        else begin_pickup_step(app);
+        break;
+    case DC_CTX_SETUP_PICKUP:
+        if (in == DC_IN_SET) finish_pickup(app, false, now_us);
+        else if (app->setup_single) leave_setup(app, now_us);
+        else app->setup_step = DC_SETUP_WIFI;
+        break;
+    case DC_CTX_SETUP_PICKUP_OK:
+        if (in == DC_IN_PUSH) finish_pickup(app, true, now_us);
+        else if (app->setup_single) leave_setup(app, now_us);
+        else app->setup_step = DC_SETUP_WIFI;
+        break;
+    case DC_CTX_SETUP_DONE:
+        if (in == DC_IN_MODE) {
+            app->setup_step = DC_SETUP_PICKUP; /* keeps the count, so a proven pickup still shows as proven */
+        } else {
+            app->settings.setup_done = true;
+            mark_dirty(app, now_us);
+            leave_setup(app, now_us);
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+static void toggle_mute(dc_app_t *app, uint64_t now_us)
+{
+    app->settings.muted = !app->settings.muted;
+    mark_dirty(app, now_us);
+}
+
+static void run_input(dc_app_t *app, dc_context_t ctx, dc_input_t in, int detents, uint64_t now_us)
+{
+    if (in == DC_IN_MUTE) {
+        toggle_mute(app, now_us);
+        return;
+    }
+    switch (ctx) {
+    case DC_CTX_SPINDLE:
+    case DC_CTX_SPINDLE_LOST:
+        if (in == DC_IN_MODE) show_screen(app, DC_SCREEN_FEEDS, now_us);
+        else if (in == DC_IN_MATL) show_screen(app, DC_SCREEN_FEEDS, now_us);
+        else if (in == DC_IN_PUSH && ctx == DC_CTX_SPINDLE_LOST) dc_tach_ack_lost(&app->tach, now_us);
+        else { app->edit = DC_EDIT_TARGET; app->edit_value = app->settings.target_rpm; }
+        break;
+    case DC_CTX_SPINDLE_FOUND:
+        if (in == DC_IN_MODE) {
+            app->pickup_found = false;
+            app->pickup_dismissed = true;
+        } else {
+            app->phase = DC_PHASE_SETUP;
+            app->setup_single = true;
+            begin_pickup_step(app);
+        }
+        break;
+    case DC_CTX_EDIT_TARGET:
+        if (in == DC_IN_MODE) {
+            app->edit = DC_EDIT_NONE;
+        } else if (in == DC_IN_TURN) {
+            bool fast = now_us - app->last_turn_us < FAST_TURN_US;
+            app->last_turn_us = now_us;
+            app->edit_value = step_value(app->edit_value, detents, fast ? 50 : 10,
+                                         app->machine->min_rpm, app->machine->max_rpm);
+        } else {
+            if (app->settings.target_rpm != app->edit_value) {
+                app->settings.target_rpm = (uint16_t)app->edit_value;
+                mark_dirty(app, now_us);
+            }
+            app->edit = DC_EDIT_DIA;
+            app->edit_value = app->settings.dia_thou;
+        }
+        break;
+    case DC_CTX_EDIT_DIA:
+        if (in == DC_IN_MODE) {
+            app->edit = DC_EDIT_NONE;
+        } else if (in == DC_IN_TURN) {
+            bool fast = now_us - app->last_turn_us < FAST_TURN_US;
+            app->last_turn_us = now_us;
+            app->edit_value = step_value(app->edit_value, detents, fast ? 100 : 10,
+                                         DC_DIA_THOU_MIN, DC_DIA_THOU_MAX);
+        } else {
+            if (app->settings.dia_thou != app->edit_value) {
+                app->settings.dia_thou = app->edit_value;
+                mark_dirty(app, now_us);
+            }
+            app->edit = DC_EDIT_NONE;
+        }
+        break;
+    case DC_CTX_FEEDS:
+        show_screen(app, DC_SCREEN_SYSTEM, now_us);
+        break;
+    case DC_CTX_SYSTEM:
+        if (in == DC_IN_MODE) {
+            show_screen(app, DC_SCREEN_SPINDLE, now_us);
+        } else {
+            app->phase = DC_PHASE_SETUP;
+            app->setup_single = false;
+            app->setup_step = DC_SETUP_WELCOME;
+            app->controls_seen = 0;
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+void dc_app_input(dc_app_t *app, dc_input_t in, int detents, uint64_t now_us)
+{
+    dc_context_t ctx = dc_app_context(app);
+    if (ctx == DC_CTX_BOOT) { /* any control skips the start-up animation, nothing more */
+        dc_app_boot_done(app);
+        return;
+    }
+    if (!dc_input_active(ctx, in)) return;
+    if (in == DC_IN_TURN && detents == 0) return;
+    if (app->phase == DC_PHASE_SETUP) setup_input(app, ctx, in, detents, now_us);
+    else run_input(app, ctx, in, detents, now_us);
+}
+
+void dc_app_pulse(dc_app_t *app, uint64_t pulse_us)
+{
+    if (app->phase == DC_PHASE_SETUP && app->setup_step == DC_SETUP_PICKUP) {
+        if (app->pickup_seen == 0 || pulse_us - app->pickup_last_us >= PICKUP_BOUNCE_US) {
+            if (app->pickup_seen < 255) app->pickup_seen++;
+            app->pickup_last_us = pulse_us;
+        }
+    }
+    if (app->settings.pickup_ppr) {
+        dc_tach_pulse(&app->tach, pulse_us);
+        return;
+    }
+    /* Pulses on a pickup that was never set up: after a few, offer to set it up. */
+    if (app->phase != DC_PHASE_RUN || app->pickup_found || app->pickup_dismissed) return;
+    if (app->stray_pulses == 0 || pulse_us - app->stray_first_us > STRAY_WINDOW_US) {
+        app->stray_pulses = 1;
+        app->stray_first_us = pulse_us;
+    } else if (++app->stray_pulses >= 3) {
+        app->pickup_found = true;
+    }
+}
+
+void dc_app_tick(dc_app_t *app, uint64_t now_us, dc_presence_t presence)
+{
+    dc_tach_update(&app->tach, now_us, presence, &app->reading);
+    if (app->reading.valid) {
+        app->shown_rpm = dc_display_rpm(app->shown_rpm, app->reading.rpm_x10);
+        app->target_state = dc_target_state(app->target_state, app->reading.rpm_x10, app->settings.target_rpm);
+    } else {
+        app->shown_rpm = 0;
+        app->target_state = DC_TARGET_NONE;
+    }
+    if (!app->settings.pickup_ppr && presence == DC_PRESENT_YES && app->phase == DC_PHASE_RUN &&
+        !app->pickup_dismissed) {
+        app->pickup_found = true;
+    }
+    if (app->dirty && now_us - app->dirty_since_us >= SAVE_DELAY_US) dc_app_save_now(app);
+}
+
+void dc_app_wifi_result(dc_app_t *app, bool joined)
+{
+    app->wifi_joined = joined;
+    if (app->phase == DC_PHASE_SETUP && app->setup_step == DC_SETUP_WIFI_PHONE && joined) {
+        app->wifi_portal = false;
+        begin_pickup_step(app);
+    }
+}
+
+uint32_t dc_app_target_rpm(const dc_app_t *app)
+{
+    return app->edit == DC_EDIT_TARGET ? app->edit_value : app->settings.target_rpm;
+}
+
+uint32_t dc_app_dia_thou(const dc_app_t *app)
+{
+    return app->edit == DC_EDIT_DIA ? app->edit_value : app->settings.dia_thou;
+}
+
+int32_t dc_app_deviation_rpm(const dc_app_t *app)
+{
+    return (int32_t)app->shown_rpm - (int32_t)app->settings.target_rpm;
+}
+
+uint32_t dc_app_sfm_x10(const dc_app_t *app)
+{
+    return app->reading.valid ? dc_sfm_x10(app->reading.rpm_x10, dc_app_dia_thou(app)) : 0;
+}
+
+int dc_app_range(const dc_app_t *app)
+{
+    return dc_range_for(app->machine, dc_app_target_rpm(app));
+}
