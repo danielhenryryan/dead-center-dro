@@ -193,7 +193,7 @@ static int play_script(void)
     lathe.want = 570; run(4000); shot("spindle-below-target");
     lathe.want = 750; run(3000); shot("spindle-on-target");
     lathe.want = 905; run(3000); shot("spindle-above-target");
-    lathe.want = 1480; run(3000); shot("spindle-four-digits");
+    lathe.want = 1480; run(3000); shot("spindle-change-range");
     lathe.want = 750; run(3000);
     lathe.flaky = true; run(6000); shot("spindle-weak-signal");
     lathe.flaky = false; run(11000);

@@ -41,9 +41,16 @@ typedef struct {
     dc_range_t range[4];
 } dc_machine_t;
 
-/* Clausing 1301. The three range spans were read from the dial and still need
- * checking on the machine; the names are placeholders. */
+/* Clausing 1300 series. The three ranges, their names and their spans are as
+ * given in the Clausing operating manual ("Controls and Operation: Speed Range
+ * Selector"): Low gear drive, Intermediate gear drive and High direct drive.
+ * The range index (0, 1, 2) also picks the selector symbol the screen draws. */
 const dc_machine_t *dc_machine_clausing_1301(void);
+
+/* True when the spindle is turning at a speed the wanted range cannot give, so
+ * the lathe must be in a different range. A little slack is allowed at each
+ * end, since the real limits vary from the nameplate figures. */
+bool dc_range_excludes(const dc_range_t *r, uint32_t rpm_x10);
 
 /* Which range to use for a target speed, or -1 if the machine can't reach it.
  * The lower range wins (more torque) until the target is within 10 % of its top. */

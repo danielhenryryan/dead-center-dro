@@ -45,5 +45,20 @@ int main(void)
     CHECK_EQ(dc_range_for(m, 30), -1);
     CHECK_EQ(dc_range_for(m, 2500), -1);
     CHECK_EQ(dc_range_for(0, 500), -1);
+
+    /* The names are the manual's. */
+    CHECK(m->range[0].name[0] == 'L' && m->range[1].name[0] == 'I' && m->range[2].name[0] == 'H');
+
+    /* A speed the range cannot give means the lathe is in another range. */
+    const dc_range_t *mid = &m->range[1]; /* 180 to 1,000 */
+    CHECK(!dc_range_excludes(mid, 7500));
+    CHECK(!dc_range_excludes(mid, 10000));
+    CHECK(!dc_range_excludes(mid, 10400));  /* a little over the top is allowed */
+    CHECK(dc_range_excludes(mid, 10600));
+    CHECK(dc_range_excludes(mid, 14800));
+    CHECK(!dc_range_excludes(mid, 1750));   /* a little under the bottom too */
+    CHECK(dc_range_excludes(mid, 1600));
+    CHECK(!dc_range_excludes(mid, 0));      /* stopped says nothing about the range */
+    CHECK(!dc_range_excludes(0, 5000));
     TEST_END();
 }

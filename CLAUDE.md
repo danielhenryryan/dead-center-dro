@@ -58,8 +58,9 @@ as the change, not later:
 - **Words on screen**: plain shop language, American English, one instruction
   per sentence, and each fault says what to check. No state may rely on color
   alone.
-- Speed ranges and cutting data in the code are placeholders until checked on
-  the lathe. Do not present them as verified.
+- The three speed ranges are from the Clausing manual. Cutting speeds, feeds
+  and gearbox lever settings are not: treat any such number as a placeholder
+  until it is checked against the lathe's own chart, and say so.
 
 ## Build and test
 

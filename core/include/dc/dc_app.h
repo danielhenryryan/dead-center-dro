@@ -98,6 +98,10 @@ int32_t dc_app_deviation_rpm(const dc_app_t *app);
 uint32_t dc_app_sfm_x10(const dc_app_t *app);
 int dc_app_range(const dc_app_t *app);
 
+/* True when the spindle is turning at a speed the range the target needs
+ * cannot give: the range has to be changed, with the spindle stopped. */
+bool dc_app_wrong_range(const dc_app_t *app);
+
 #ifdef __cplusplus
 }
 #endif

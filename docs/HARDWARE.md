@@ -133,4 +133,6 @@ Status: Decided, from the housing design. Still to check on the assembled unit.
 - Choose and mark the spindle socket.
 - Decide on per-socket fuses.
 - Confirm the footer labels line up with the keys on the assembled unit.
-- Confirm the three speed ranges on the lathe's dial (in `core/src/dc_spindle.c`).
+- Photograph the thread and feed chart on the lathe's quick-change gearbox. The
+  manual refers to it but does not reproduce it, and the feed and threading
+  lever settings need it.

@@ -87,6 +87,28 @@ width, knob center, and the lit area of the screen), so each label sits above
 its control. If the housing changes, change the six numbers at the top of
 `dc_controls.c`.
 
+## Speed ranges
+
+From the Clausing 1300 series manual. The headstock has three ranges, chosen
+with the speed range selector, and within each the speed is varied
+hydraulically with the variable speed control:
+
+| Range | Drive | Span | Mark on the selector |
+|---|---|---|---|
+| Low | Gear | 45 to 255 RPM | Two small squares |
+| Intermediate | Gear | 180 to 1,000 RPM | A framed rectangle |
+| High | Direct | 360 to 2,000 RPM | Two bars |
+
+Two rules from the manual shape what the screen says. The range selector must
+only be moved with the spindle stopped, so range advice is given when stopped,
+and a running spindle in the wrong range is told to stop first. The variable
+speed control must only be turned with the motor running, so "increase speed"
+and "decrease speed" appear only while the spindle is turning.
+
+The unit cannot sense which range is engaged. It can tell when the range is
+wrong, though: if the spindle is turning more than 5 % outside the span of the
+range the target needs, the lathe must be in another one.
+
 ## Knob feel
 
 `dc_knob` turns detents into steps. It has three gears, chosen from the average

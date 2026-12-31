@@ -46,9 +46,18 @@ const dc_machine_t *dc_machine_clausing_1301(void)
 {
     static const dc_machine_t m = {
         "Clausing 1301", 45, 2000, 3,
-        { { "LOW", 45, 255 }, { "MID", 180, 1000 }, { "HIGH", 360, 2000 }, { 0, 0, 0 } }
+        { { "LOW", 45, 255 }, { "INTERMEDIATE", 180, 1000 }, { "HIGH", 360, 2000 }, { 0, 0, 0 } }
     };
     return &m;
+}
+
+bool dc_range_excludes(const dc_range_t *r, uint32_t rpm_x10)
+{
+    if (!r || rpm_x10 == 0) return false;
+    uint64_t rpm = (uint64_t)rpm_x10 * 10;          /* hundredths of an RPM */
+    uint64_t low = (uint64_t)r->min_rpm * 95;       /* 5 % under the bottom */
+    uint64_t high = (uint64_t)r->max_rpm * 105;     /* 5 % over the top     */
+    return rpm < low || rpm > high;
 }
 
 int dc_range_for(const dc_machine_t *m, uint32_t target_rpm)

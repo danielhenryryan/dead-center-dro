@@ -87,3 +87,14 @@ proven on the lathe yet.
 | Any pause, or reversing to correct an overshoot, drops straight back to the fine step | Done |
 | Values stay on round numbers and stop dead at the machine's limits (45 and 2,000 RPM) | Done |
 | The timing is tuned on the real knob | Open: set by feel in the simulator so far |
+
+## 9. Says which gearing to use
+
+| Requirement | Status |
+|---|---|
+| Names the speed range the target needs, in the manual's words (LOW, INTERMEDIATE, HIGH), with the symbol that is on the lathe's range selector | Done |
+| Uses the manual's spans: Low 45 to 255, Intermediate 180 to 1,000, High 360 to 2,000 RPM | Done |
+| Where two ranges reach the target, picks the lower one for torque, until the target is within 10 % of its top | Done |
+| When stopped, says which range to use, since that is the only time it may be changed | Done |
+| When the spindle is turning at a speed the needed range cannot give, says to stop and change range instead of "increase speed" | Done |
+| Feed and threading: which positions to set on the sliding gear lever (A, B), gear selector (C, D, E) and thread-feed selector | Planned; needs the chart from the lathe's gearbox, which the manual does not reproduce |

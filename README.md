@@ -10,9 +10,8 @@ too, but is never needed.
 
 **Status: version 0.1, early.** The logic and the first screens run in a
 desktop simulator and are tested there. The firmware that puts them on the
-display board is the next step. Nothing here has run on the lathe yet, and the
-speed ranges and cutting data in it are placeholders that have not been checked
-against the machine.
+display board is the next step. Nothing here has run on the lathe yet. The
+three speed ranges are from the Clausing manual; there is no cutting data yet.
 
 ## What works today
 
@@ -26,6 +25,9 @@ against the machine.
   dimensions so every label sits above its control.
 - **First-time setup** that walks through the controls, Wi-Fi and the spindle
   pickup, and notices a pickup plugged in later.
+- **Says which gearing to use.** It names the speed range the target needs
+  (Low, Intermediate or High, with the mark from the lathe's own selector), and
+  if the spindle is turning in the wrong range it says to stop and change it.
 - **A knob that can't run away.** A slow turn moves 5 RPM at a time; turning
   faster shifts gently into bigger steps, and any pause or reversal drops back
   to fine.

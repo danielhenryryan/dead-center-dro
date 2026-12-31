@@ -356,3 +356,10 @@ int dc_app_range(const dc_app_t *app)
 {
     return dc_range_for(app->machine, dc_app_target_rpm(app));
 }
+
+bool dc_app_wrong_range(const dc_app_t *app)
+{
+    int range = dc_app_range(app);
+    if (range < 0 || !app->reading.valid) return false;
+    return dc_range_excludes(&app->machine->range[range], app->reading.rpm_x10);
+}

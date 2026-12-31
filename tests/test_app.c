@@ -288,6 +288,18 @@ static void live_reading_and_mute(void)
     CHECK_NEAR(dc_app_sfm_x10(&app), 1492, 4);
     CHECK_EQ(dc_app_range(&app), 1);
 
+    CHECK(!dc_app_wrong_range(&app)); /* 570 is within Intermediate's 180 to 1,000 */
+
+    /* 1,480 RPM cannot be the Intermediate range the 750 target needs. */
+    pulses(200, 60000000u / (1480u * 8u));
+    tick(100);
+    CHECK_NEAR(app.shown_rpm, 1480, 2);
+    CHECK(dc_app_wrong_range(&app));
+    /* Stopped, nothing can be said about the range. */
+    tick(3000000);
+    CHECK_EQ(app.reading.health, DC_TACH_STOPPED);
+    CHECK(!dc_app_wrong_range(&app));
+
     press(DC_IN_MUTE);
     CHECK(app.settings.muted);
     CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
