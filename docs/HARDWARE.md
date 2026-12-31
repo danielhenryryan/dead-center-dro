@@ -13,7 +13,8 @@ Last updated: December 31, 2026.
 
 | Part | What it is | Status |
 |---|---|---|
-| Display board | Waveshare ESP32-P4-WIFI6-Touch-LCD-7B: 7 in, 1024 x 600, capacitive touch, ESP32-P4 with an ESP32-C6 for Wi-Fi | Decided |
+| Display board | Waveshare ESP32-P4-WIFI6-Touch-LCD-7B: 7 in, 1024 x 600, capacitive touch, ESP32-P4 with an ESP32-C6 for Wi-Fi. On hand: Waveshare-branded, circuit board marked Rev1.1 | Decided |
+| ESP32-P4 chip revision | Not read yet. It is separate from the board's Rev1.1 and decides a firmware build setting (v1.x and v3.x chips need different builds). Read it with `esptool chip-id` or from the boot log before the first build | Open |
 | Buttons | Four 6 x 6 x 5 mm tactile switches: MODE, MATL, SET, MUTE | Decided |
 | Knob | EC11-style rotary encoder with push switch (CYT1100) | Decided |
 | Sensor sockets | Three GX12 4-pin sockets on the back of the base | Decided |
@@ -164,6 +165,7 @@ Status: Decided, from the housing design. Still to check on the assembled unit.
 
 ## Open items
 
+- Read the ESP32-P4's chip revision from the board, and set the firmware build for it.
 - Choose the GPIO pins.
 - Agree the socket pin layout and the presence wire.
 - Choose and mark the spindle socket.
