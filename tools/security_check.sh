@@ -18,7 +18,7 @@ email address|[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}
 private key|-----BEGIN [A-Z ]*PRIVATE KEY-----
 access token|gh[pousr]_[a-z0-9]{30,}|github_pat_[a-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[a-z0-9-]{10,}|sk-[a-z0-9_-]{20,}
 password or key in code|(password|passwd|secret|api[_-]?key|auth[_-]?token|psk|ssid)["'"'"']?[[:space:]]*[:=][[:space:]]*["'"'"'][^"'"'"']{4,}["'"'"']
-machine serial number|serial[^a-z]{0,12}[0-9]{5,}
+machine serial number|serial([[:space:]]*(no|num|number))?[^a-z0-9]{0,6}[0-9]{5,}
 '
 
 # Email addresses that are meant to be public.
