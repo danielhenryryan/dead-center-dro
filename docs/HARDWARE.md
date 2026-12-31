@@ -156,6 +156,26 @@ measured from the middle of the head, positive to the viewer's right.
 
 Status: Decided, from the housing design. Still to check on the assembled unit.
 
+## Pins on the display board's headers
+
+Read from the silkscreen of the board on hand (marked
+`ESP32-P4-WIFI6-Touch-LCD-7B Rev1.1`). The ESP32-P4 itself is under the
+shield of the `ESP32-P4-Core` module, so its markings cannot be seen.
+
+| Header | Pins, in order |
+|---|---|
+| 12-pin, upper | 3V3, GND, IO2, IO3, IO4, IO5, IO28, IO29, IO30, IO31, IO34, IO36 |
+| 12-pin, lower | BAT, GND, 3V3, VO4, GND, IO46, IO47, IO48, IO49, IO50, IO51, IO52 |
+| Small sockets | RS485 (5V, GND, A, B), CAN (5V, GND, L, H), UART (VCC, GND, RXD, TXD), I2C (VCC, GND, SDA, SCL), SPK, BAT |
+| USB | `USB TO UART` (flashing and the serial log), a second USB-C, and a USB-A `USB OTG` |
+
+- **Do not put a key or the knob on IO34 or IO36.** On the ESP32-P4, GPIO34 to
+  GPIO38 are read at reset to choose how the chip starts, and MODE and MUTE
+  are held down at power-on for the full reset. Check the others against
+  Espressif's datasheet and Waveshare's schematic before any is chosen: which
+  are free, and which voltage each bank runs at (VO4 sets one bank's level).
+- Status: **Open.** No pin is assigned yet.
+
 ## For the firmware
 
 - MODE and MUTE must be readable the moment the unit powers up, before the logo
