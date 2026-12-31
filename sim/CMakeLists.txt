@@ -2,6 +2,10 @@
 # window (needs SDL2), or straight to picture files with no window at all.
 include(FetchContent)
 
+# LVGL uses a few POSIX functions, so this folder builds as GNU C. The core
+# logic stays strict C11.
+set(CMAKE_C_EXTENSIONS ON)
+
 set(LV_BUILD_CONF_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE PATH "" FORCE)
 set(LV_BUILD_LVGL_H_SIMPLE_INCLUDE ON CACHE BOOL "" FORCE)
 set(CONFIG_LV_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
