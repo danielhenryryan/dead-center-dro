@@ -41,8 +41,9 @@ int main(void)
             CHECK(strlen(k.key[i]) >= 3);
             CHECK(strlen(k.key[i]) <= 14);
         }
-        if (k.turn) CHECK(strlen(k.turn) <= 14);
-        if (k.push) CHECK(strlen(k.push) <= 14);
+        /* The knob's cell is narrower: its two prompts must be short. */
+        if (k.turn) CHECK(strlen(k.turn) <= 10);
+        if (k.push) CHECK(strlen(k.push) <= 10);
         /* Except at start-up, there is always a way forward or out. */
         if (ctx != DC_CTX_BOOT) {
             CHECK(k.key[0] || k.key[2] || k.push);

@@ -1,0 +1,78 @@
+# Requirements
+
+Who it is for: a machinist who is technical and capable but not a computer
+person. The interface must never be dumbed down, and must never leave him
+wondering what to press.
+
+Status: **Done** means it is built and tested in the simulator. Nothing is
+proven on the lathe yet.
+
+## 1. Guided setup
+
+| Requirement | Status |
+|---|---|
+| On first power-up, a walk-through covers the controls, Wi-Fi and the spindle pickup | Done, except on-device password entry |
+| Each step is one plain instruction, with a way back and a way to skip | Done |
+| Skipping the pickup is allowed (bench use); the unit offers setup when a pickup later starts pulsing | Done |
+| Setup can be run again from the System screen | Done |
+| Wi-Fi from a phone: the unit shows the three steps and moves on by itself | Screen done; the setup network itself is firmware work |
+| Wi-Fi typed in on the device (network list and on-screen keyboard) | Planned |
+| A new axis scale is noticed when plugged in, and walks through its own setup | Planned with the axes. Design in [ARCHITECTURE](ARCHITECTURE.md#noticing-new-sensors) |
+
+## 2. Dropout detection
+
+| Requirement | Status |
+|---|---|
+| A single missed pulse does not make the reading dip | Done |
+| Repeated missed pulses raise a visible weak-signal warning that says what to check | Done |
+| A signal that vanishes while running shows as lost, with dashes, never as zero or "stopped" | Done |
+| A real stop, a coast-down and a hard brake are not mistaken for faults | Done |
+| An unplugged pickup is reported as unplugged | Done in logic; needs the presence wire described in ARCHITECTURE |
+| Electrical noise pulses are rejected and counted | Done |
+
+## 3. Prompts match the physical buttons
+
+| Requirement | Status |
+|---|---|
+| The bottom row names what each of the four buttons and the knob do right now | Done |
+| Labels sit directly above their controls, placed from the housing's dimensions | Done; to be confirmed on the assembled unit |
+| A control with no function shows a dash, and pressing it does nothing | Done; enforced by one shared table and a test |
+| Touch does the same things: tapping a label acts as that control | Done |
+| The knob's cell shows what turning does and what pushing does, separately | Done |
+
+## 4. Remembers where it was
+
+| Requirement | Status |
+|---|---|
+| Powers up on the MODE screen it was last on | Done |
+| Remembers target speed, work diameter and mute | Done |
+| Damaged or out-of-range saved settings are rejected, never half-used | Done |
+| Flash is written after a short settle, not on every knob click | Done |
+
+## 5. Fluid, quiet animation
+
+| Requirement | Status |
+|---|---|
+| Screens cross-fade in about 150 ms | Done |
+| State colors ease in about 190 ms; faults appear instantly | Done |
+| The target marker glides; footer prompts fade when they change | Done |
+| Live digits are never animated, and never shift sideways | Done |
+| The full "Finding Center" start-up animation from the design reference | Simplified to a fade for now |
+
+## 6. Speeds and feeds library
+
+| Requirement | Status |
+|---|---|
+| A library of materials, tools and operations with speeds and feeds | Planned |
+| Editable on the unit with the knob | Planned |
+| Easier entry from a phone or computer | Planned. Recommended approach in [ARCHITECTURE](ARCHITECTURE.md#speeds-and-feeds-library) |
+| Shipped numbers are checked against the lathe and a cutting reference before use | Open |
+
+## 7. Clear instructions, always
+
+| Requirement | Status |
+|---|---|
+| Every message says what is wrong and what to do, in shop words | Done for the screens so far |
+| No message depends on color alone | Done: each state has its own words and symbol |
+| There is always a visible way forward or out | Done; enforced by a test |
+| Turning the knob by accident on the main screen changes nothing | Done |

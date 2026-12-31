@@ -1,0 +1,27 @@
+# Build output
+build/
+build-*/
+shots/
+
+# Simulator's saved settings
+dead-center-sim-settings.bin
+
+# ESP-IDF
+firmware/build/
+firmware/managed_components/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/dependencies.lock
+
+# Never commit these
+.env
+.env.*
+*.pem
+*.key
+secrets.*
+
+# Editors and operating systems
+.DS_Store
+.vscode/
+.idea/
+*.swp

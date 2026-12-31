@@ -1,0 +1,90 @@
+# Dead Center
+
+A spindle tachometer and surface-speed readout for a Clausing 1301 lathe, built
+to grow into a full digital readout (DRO). It runs on a Waveshare
+ESP32-P4-WIFI6-Touch-LCD-7B (7 inch, 1024 x 600) and is worked with four
+buttons and a knob, so it can be used with oily hands. The touchscreen works
+too, but is never needed.
+
+![Spindle speed screen](docs/screens/spindle-below-target.png)
+
+**Status: version 0.1, early.** The logic and the first screens run in a
+desktop simulator and are tested there. The firmware that puts them on the
+display board is the next step. Nothing here has run on the lathe yet, and the
+speed ranges and cutting data in it are placeholders that have not been checked
+against the machine.
+
+## What works today
+
+- **Spindle speed** from a Hall pickup and an 8-magnet collar, steady across
+  45 to 2,000 RPM even if the magnets are not evenly spaced.
+- **Dropout detection.** Missed pulses are bridged and counted; repeated misses
+  raise a weak-signal warning; a signal that vanishes mid-run shows as lost,
+  never as "stopped". See [how it decides](docs/ARCHITECTURE.md#dropout-detection).
+- **Prompts that match the controls.** The bottom row of the screen names what
+  each button and the knob do right now, placed from the housing's real
+  dimensions so every label sits above its control.
+- **First-time setup** that walks through the controls, Wi-Fi and the spindle
+  pickup, and notices a pickup plugged in later.
+- **Remembers** the screen it was on, the target speed, the work diameter and
+  mute, and comes back to them at power-up.
+
+| Setup | Fault | Editing |
+|---|---|---|
+| ![Setup](docs/screens/setup-pickup.png) | ![Signal lost](docs/screens/spindle-signal-lost.png) | ![Edit target](docs/screens/edit-target.png) |
+
+## Try it on a Mac
+
+```sh
+brew install cmake ninja sdl2
+cmake -S . -B build -G Ninja
+cmake --build build
+./build/sim/dead-center-sim --fresh
+```
+
+The first build downloads LVGL (about 90 MB) and checks it against a pinned
+checksum. In the window:
+
+| Keys | What they do |
+|---|---|
+| `1` `2` `3` `4` | MODE, MATL, SET, MUTE |
+| Left / Right, Enter | Turn the knob, push it |
+| `g`, Up / Down, `s` | Run the lathe at 570 RPM, faster or slower, stop |
+| `m` | One magnet passes the pickup (turning the chuck by hand) |
+| `f`, `x`, `u` | Missed pulses, cut the signal, unplug the pickup |
+| `w`, `q` | Phone finished Wi-Fi setup, quit |
+
+You can also click the bottom row of the screen, as you would touch it.
+
+## Tests and checks
+
+```sh
+cmake -S . -B build-test -G Ninja -DDC_BUILD_SIM=OFF -DDC_SANITIZE=ON
+cmake --build build-test && ctest --test-dir build-test --output-on-failure
+tools/security_check.sh        # secrets, personal content, static analysis
+tools/screenshots.sh           # redraw every screen into docs/screens
+```
+
+## Layout
+
+| Folder | What is in it |
+|---|---|
+| `core/` | All behavior, in portable C with no hardware or screen: speed measurement, controls, settings, setup flow |
+| `ui/` | The screens, drawn with LVGL. Shared by the simulator and the board |
+| `sim/` | Desktop simulator with a pretend lathe |
+| `tests/` | Unit tests for `core/` |
+| `firmware/` | ESP-IDF project for the display board (not started; see the roadmap) |
+| `docs/` | [Requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), [interface design](docs/ui-design.md) |
+
+## Safety
+
+Dead Center only displays information. It does not control the lathe and must
+not be relied on as a safety device: a spindle can be turning when the display
+says otherwise, for example with the pickup unplugged. Check the machine itself
+before reaching in.
+
+## License
+
+Code is under the [MIT license](LICENSE). The Barlow Semi Condensed font in
+`ui/fonts/` is under the [SIL Open Font License](ui/fonts/OFL.txt). LVGL is
+MIT-licensed and is downloaded at build time, not included here.

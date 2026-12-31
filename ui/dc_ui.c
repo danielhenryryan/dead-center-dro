@@ -1,0 +1,378 @@
+/* Screen manager, the header and footer that stay put on every screen, the
+ * start-up logo, and the two simple screens. */
+#include "dc_ui_priv.h"
+
+#include <stdio.h>
+#include <string.h>
+
+dc_app_t *dc_ui_app;
+static uint64_t (*now_cb)(void);
+static bool wifi_connected;
+
+static int view = -1; /* which screen is built; see view_key() */
+static uint32_t boot_started_ms;
+
+/* Header */
+static lv_obj_t *header, *title, *status_dot, *status_text, *step_text, *icon_wifi, *icon_sound, *units, *rule[2];
+/* Footer */
+static lv_obj_t *footer, *key_label[4], *turn_tag, *turn_label, *turn_minus, *turn_plus, *push_tag, *push_label;
+/* System screen */
+static lv_obj_t *sys_pickup, *sys_signal;
+
+/* ---- helpers ---------------------------------------------------------- */
+
+lv_obj_t *dc_ui_box(lv_obj_t *parent, int x, int y, int w, int h, uint32_t color)
+{
+    lv_obj_t *o = lv_obj_create(parent);
+    lv_obj_remove_style_all(o);
+    lv_obj_set_pos(o, x, y);
+    lv_obj_set_size(o, w, h);
+    lv_obj_set_style_bg_color(o, lv_color_hex(color), 0);
+    lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+    lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+    return o;
+}
+
+lv_obj_t *dc_ui_label(lv_obj_t *parent, const lv_font_t *font, uint32_t color, const char *text)
+{
+    lv_obj_t *l = lv_label_create(parent);
+    lv_obj_set_style_text_font(l, font, 0);
+    lv_obj_set_style_text_color(l, lv_color_hex(color), 0);
+    lv_label_set_text(l, text);
+    return l;
+}
+
+void dc_ui_text(lv_obj_t *label, const char *text)
+{
+    if (strcmp(lv_label_get_text(label), text) != 0) lv_label_set_text(label, text);
+}
+
+void dc_ui_color(lv_obj_t *label, uint32_t color)
+{
+    lv_obj_set_style_text_color(label, lv_color_hex(color), 0);
+}
+
+void dc_ui_number(char *buf, size_t cap, uint32_t value)
+{
+    if (value >= 1000000) snprintf(buf, cap, "%u,%03u,%03u", (unsigned)(value / 1000000), (unsigned)(value / 1000 % 1000), (unsigned)(value % 1000));
+    else if (value >= 1000) snprintf(buf, cap, "%u,%03u", (unsigned)(value / 1000), (unsigned)(value % 1000));
+    else snprintf(buf, cap, "%u", (unsigned)value);
+}
+
+void dc_ui_send(dc_input_t in, int detents)
+{
+    dc_app_input(dc_ui_app, in, detents, now_cb ? now_cb() : 0);
+}
+
+lv_obj_t *dc_ui_new_screen(void)
+{
+    lv_obj_t *scr = lv_obj_create(NULL);
+    lv_obj_remove_style_all(scr);
+    lv_obj_set_style_bg_color(scr, lv_color_hex(DC_COL_BG), 0);
+    lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
+    lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
+    return scr;
+}
+
+/* ---- header ----------------------------------------------------------- */
+
+static void build_header(void)
+{
+    header = dc_ui_box(lv_layer_top(), 0, 0, DC_SCREEN_W, DC_HEADER_H, DC_COL_SURFACE);
+    dc_ui_box(header, 0, DC_HEADER_H - 1, DC_SCREEN_W, 1, DC_COL_DIVIDER);
+    dc_ui_box(header, 28, 14, 4, 28, DC_COL_TEXT_2);
+
+    title = dc_ui_label(header, &dc_font_28, DC_COL_TEXT, "");
+    lv_obj_set_style_text_letter_space(title, 2, 0);
+    lv_obj_set_pos(title, 48, 11);
+
+    units = dc_ui_label(header, &dc_font_28, DC_COL_TEXT, "IN");
+    lv_obj_align(units, LV_ALIGN_RIGHT_MID, -28, 0);
+    rule[0] = dc_ui_box(header, 952, 16, 1, 24, DC_COL_DIVIDER);
+    icon_sound = dc_ui_label(header, &lv_font_montserrat_28, DC_COL_TEXT, LV_SYMBOL_VOLUME_MAX);
+    lv_obj_set_pos(icon_sound, 906, 12);
+    icon_wifi = dc_ui_label(header, &lv_font_montserrat_28, DC_COL_DIVIDER, LV_SYMBOL_WIFI);
+    lv_obj_set_pos(icon_wifi, 860, 12);
+    rule[1] = dc_ui_box(header, 846, 16, 1, 24, DC_COL_DIVIDER);
+
+    status_text = dc_ui_label(header, &dc_font_22, DC_COL_TEXT_2, "");
+    lv_obj_set_style_text_letter_space(status_text, 1, 0);
+    lv_obj_align(status_text, LV_ALIGN_RIGHT_MID, -(DC_SCREEN_W - 830), 0);
+    status_dot = dc_ui_box(header, 0, 0, 10, 10, DC_COL_TEXT_2);
+    lv_obj_set_style_radius(status_dot, 5, 0);
+
+    step_text = dc_ui_label(header, &dc_font_28, DC_COL_TEXT_2, "");
+    lv_obj_align(step_text, LV_ALIGN_RIGHT_MID, -28, 0);
+}
+
+static void update_header(void)
+{
+    const dc_app_t *app = dc_ui_app;
+    bool setup = app->phase == DC_PHASE_SETUP;
+
+    const char *name = "SPINDLE SPEED";
+    if (setup) name = "SETUP";
+    else if (app->screen == DC_SCREEN_FEEDS) name = "SPEEDS & FEEDS";
+    else if (app->screen == DC_SCREEN_SYSTEM) name = "SYSTEM";
+    dc_ui_text(title, name);
+
+    lv_obj_t *run_only[] = { status_dot, status_text, icon_wifi, icon_sound, units, rule[0], rule[1] };
+    for (unsigned i = 0; i < sizeof run_only / sizeof run_only[0]; i++) {
+        if (setup) lv_obj_add_flag(run_only[i], LV_OBJ_FLAG_HIDDEN);
+        else lv_obj_remove_flag(run_only[i], LV_OBJ_FLAG_HIDDEN);
+    }
+    if (setup) {
+        static const uint8_t number[DC_SETUP_STEP_COUNT] = { 0, 1, 2, 2, 3, 4 };
+        char buf[24];
+        if (app->setup_single) buf[0] = 0;
+        else if (number[app->setup_step] == 0) snprintf(buf, sizeof buf, "4 short steps");
+        else snprintf(buf, sizeof buf, "Step %u of 4", (unsigned)number[app->setup_step]);
+        dc_ui_text(step_text, buf);
+        lv_obj_remove_flag(step_text, LV_OBJ_FLAG_HIDDEN);
+        return;
+    }
+    lv_obj_add_flag(step_text, LV_OBJ_FLAG_HIDDEN);
+
+    /* Pickup health only; whether the speed is on target is the cue strip's job. */
+    const char *text = "NO PICKUP";
+    uint32_t color = DC_COL_TEXT_2;
+    switch (app->reading.health) {
+    case DC_TACH_LIVE:      text = "LIVE"; color = DC_COL_GREEN; break;
+    case DC_TACH_WEAK:      text = "WEAK SIGNAL"; color = DC_COL_ORANGE; break;
+    case DC_TACH_STOPPED:   text = "STOPPED"; color = DC_COL_TEXT_2; break;
+    case DC_TACH_LOST:
+    case DC_TACH_UNPLUGGED: text = "NO SIGNAL"; color = DC_COL_RED; break;
+    default: break;
+    }
+    dc_ui_text(status_text, text);
+    dc_ui_color(status_text, color);
+    lv_obj_set_style_bg_color(status_dot, lv_color_hex(color), 0);
+    lv_obj_update_layout(status_text);
+    lv_obj_align_to(status_dot, status_text, LV_ALIGN_OUT_LEFT_MID, -8, 1);
+
+    dc_ui_text(icon_sound, app->settings.muted ? LV_SYMBOL_MUTE : LV_SYMBOL_VOLUME_MAX);
+    dc_ui_color(icon_sound, app->settings.muted ? DC_COL_ORANGE : DC_COL_TEXT);
+    dc_ui_color(icon_wifi, wifi_connected ? DC_COL_TEXT : DC_COL_DIVIDER); /* dimmed, not a fault */
+    dc_ui_text(units, app->settings.units == DC_UNITS_MM ? "MM" : "IN");
+}
+
+/* ---- footer: what each control does right now -------------------------- */
+
+static void key_tapped(lv_event_t *e)
+{
+    dc_ui_send((dc_input_t)(intptr_t)lv_event_get_user_data(e), 0);
+}
+
+static void turn_tapped(lv_event_t *e)
+{
+    dc_ui_send(DC_IN_TURN, (int)(intptr_t)lv_event_get_user_data(e));
+}
+
+static lv_obj_t *tap_zone(lv_obj_t *parent, int x, int y, int w, int h, lv_event_cb_t cb, intptr_t data)
+{
+    lv_obj_t *z = lv_obj_create(parent);
+    lv_obj_remove_style_all(z);
+    lv_obj_set_pos(z, x, y);
+    lv_obj_set_size(z, w, h);
+    lv_obj_add_flag(z, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(z, cb, LV_EVENT_CLICKED, (void *)data);
+    return z;
+}
+
+static void build_footer(void)
+{
+    static const dc_input_t key_input[4] = { DC_IN_MODE, DC_IN_MATL, DC_IN_SET, DC_IN_MUTE };
+    int y = DC_SCREEN_H - DC_FOOTER_H;
+    footer = dc_ui_box(lv_layer_top(), 0, y, DC_SCREEN_W, DC_FOOTER_H, DC_COL_SURFACE);
+
+    for (int i = 0; i < 4; i++) {
+        dc_cell_t c = dc_control_cell((dc_control_t)i);
+        int x = c.center_px - c.width_px / 2;
+        dc_ui_box(footer, x, 0, c.width_px, 3, DC_COL_TEXT_2);
+        key_label[i] = dc_ui_label(footer, &dc_font_22, DC_COL_TEXT, "");
+        lv_obj_set_width(key_label[i], c.width_px);
+        lv_obj_set_style_text_align(key_label[i], LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_set_pos(key_label[i], x, 18);
+        tap_zone(footer, x, 0, c.width_px, DC_FOOTER_H, key_tapped, key_input[i]);
+    }
+
+    /* The knob gets two lines: what turning does and what pushing does. */
+    dc_cell_t k = dc_control_cell(DC_CTL_KNOB);
+    int x = k.center_px - k.width_px / 2;
+    dc_ui_box(footer, x, 0, k.width_px, 3, DC_COL_ORANGE);
+    turn_tag = dc_ui_label(footer, &dc_font_22, DC_COL_ORANGE, "TURN");
+    lv_obj_set_pos(turn_tag, x + 44, 6);
+    turn_label = dc_ui_label(footer, &dc_font_22, DC_COL_TEXT, "");
+    lv_obj_set_pos(turn_label, x + 104, 6);
+    push_tag = dc_ui_label(footer, &dc_font_22, DC_COL_ORANGE, "PUSH");
+    lv_obj_set_pos(push_tag, x + 44, 31);
+    push_label = dc_ui_label(footer, &dc_font_22, DC_COL_TEXT, "");
+    lv_obj_set_pos(push_label, x + 104, 31);
+
+    /* For touch: tapping the cell pushes; the - and + ends turn one detent. */
+    tap_zone(footer, x + 40, 0, k.width_px - 80, DC_FOOTER_H, key_tapped, DC_IN_PUSH);
+    turn_minus = dc_ui_label(footer, &dc_font_38, DC_COL_ORANGE, "\xE2\x88\x92");
+    lv_obj_set_pos(turn_minus, x + 10, 8);
+    turn_plus = dc_ui_label(footer, &dc_font_38, DC_COL_ORANGE, "+");
+    lv_obj_set_pos(turn_plus, x + k.width_px - 28, 8);
+    tap_zone(footer, x, 0, 40, DC_FOOTER_H, turn_tapped, -1);
+    tap_zone(footer, x + k.width_px - 40, 0, 40, DC_FOOTER_H, turn_tapped, 1);
+}
+
+static void set_prompt(lv_obj_t *label, const char *text)
+{
+    const char *shown = text ? text : "\xE2\x80\x93"; /* a dash: this control does nothing here */
+    if (strcmp(lv_label_get_text(label), shown) == 0) return;
+    lv_label_set_text(label, shown);
+    dc_ui_color(label, text ? DC_COL_TEXT : DC_COL_DIVIDER);
+    lv_obj_fade_in(label, DC_ANIM_FOCUS_MS, 0);
+}
+
+static void update_footer(void)
+{
+    dc_softkeys_t k = dc_softkeys(dc_app_context(dc_ui_app), dc_ui_app->settings.muted);
+    for (int i = 0; i < 4; i++) set_prompt(key_label[i], k.key[i]);
+    set_prompt(turn_label, k.turn);
+    set_prompt(push_label, k.push);
+    dc_ui_color(turn_tag, k.turn ? DC_COL_ORANGE : DC_COL_DIVIDER);
+    dc_ui_color(push_tag, k.push ? DC_COL_ORANGE : DC_COL_DIVIDER);
+    if (k.turn) {
+        lv_obj_remove_flag(turn_minus, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(turn_plus, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(turn_minus, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(turn_plus, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+/* ---- start-up logo ----------------------------------------------------- */
+
+static void build_boot(lv_obj_t *scr)
+{
+    lv_obj_t *logo = lv_image_create(scr);
+    lv_image_set_src(logo, &dc_img_logo);
+    lv_obj_align(logo, LV_ALIGN_CENTER, 0, -10);
+    lv_obj_fade_in(logo, 500, 150);
+    lv_obj_t *line = dc_ui_box(scr, 232, 372, 560, 2, DC_COL_DIVIDER);
+    lv_obj_fade_in(line, 400, 500);
+    lv_obj_t *sub = dc_ui_label(scr, &dc_font_22, DC_COL_TEXT_2, "CLAUSING 1301  \xC2\xB7  VERSION " DC_VERSION);
+    lv_obj_set_style_text_letter_space(sub, 3, 0);
+    lv_obj_align(sub, LV_ALIGN_CENTER, 0, 100);
+    lv_obj_fade_in(sub, 400, 700);
+}
+
+/* ---- the two simple screens ------------------------------------------- */
+
+static lv_obj_t *row(lv_obj_t *scr, int y, const char *name)
+{
+    lv_obj_t *n = dc_ui_label(scr, &dc_font_28, DC_COL_TEXT_2, name);
+    lv_obj_set_pos(n, 48, y + 6);
+    lv_obj_t *v = dc_ui_label(scr, &dc_font_38, DC_COL_TEXT, "");
+    lv_obj_set_pos(v, 380, y);
+    dc_ui_box(scr, 48, y + 58, DC_SCREEN_W - 96, 1, DC_COL_DIVIDER);
+    return v;
+}
+
+static void build_system(lv_obj_t *scr)
+{
+    lv_obj_t *v = row(scr, DC_BODY_Y + 30, "Version");
+    lv_label_set_text(v, DC_VERSION);
+    v = row(scr, DC_BODY_Y + 106, "Machine");
+    lv_label_set_text(v, dc_ui_app->machine->name);
+    sys_pickup = row(scr, DC_BODY_Y + 182, "Spindle pickup");
+    sys_signal = row(scr, DC_BODY_Y + 258, "Missed pulses");
+    lv_obj_t *hint = dc_ui_label(scr, &dc_font_28, DC_COL_TEXT_2,
+                                 "Press SET to run setup again. More settings arrive in a later version.");
+    lv_obj_set_pos(hint, 48, DC_BODY_Y + 350);
+}
+
+static void update_system(void)
+{
+    const dc_app_t *app = dc_ui_app;
+    char buf[48];
+    if (app->settings.pickup_ppr) snprintf(buf, sizeof buf, "Set up, %u magnets", (unsigned)app->settings.pickup_ppr);
+    else snprintf(buf, sizeof buf, "Not set up");
+    dc_ui_text(sys_pickup, buf);
+    snprintf(buf, sizeof buf, "%u since power-up", (unsigned)app->reading.missed_total);
+    dc_ui_text(sys_signal, buf);
+}
+
+static void build_feeds(lv_obj_t *scr)
+{
+    lv_obj_t *t = dc_ui_label(scr, &dc_font_54, DC_COL_TEXT, "Not built yet");
+    lv_obj_set_pos(t, 48, DC_BODY_Y + 60);
+    lv_obj_t *b = dc_ui_label(scr, &dc_font_28, DC_COL_TEXT_2,
+        "Material, tool and operation choices, with the speed and feed they call for, "
+        "go on this screen. Press MODE to move on.");
+    lv_obj_set_width(b, DC_SCREEN_W - 96);
+    lv_label_set_long_mode(b, LV_LABEL_LONG_WRAP);
+    lv_obj_set_pos(b, 48, DC_BODY_Y + 150);
+}
+
+/* ---- screen manager ---------------------------------------------------- */
+
+static int view_key(void)
+{
+    const dc_app_t *app = dc_ui_app;
+    if (app->phase == DC_PHASE_BOOT) return 0;
+    if (app->phase == DC_PHASE_SETUP) return 10 + (int)app->setup_step;
+    return 20 + (int)app->screen;
+}
+
+static void show_view(int key)
+{
+    lv_obj_t *scr = dc_ui_new_screen();
+    if (key == 0) build_boot(scr);
+    else if (key < 20) dc_ui_setup_build(scr, (dc_setup_step_t)(key - 10));
+    else if (key == 20 + DC_SCREEN_FEEDS) build_feeds(scr);
+    else if (key == 20 + DC_SCREEN_SYSTEM) build_system(scr);
+    else dc_ui_spindle_build(scr);
+
+    bool chrome = key != 0;
+    if (chrome && lv_obj_has_flag(header, LV_OBJ_FLAG_HIDDEN)) {
+        lv_obj_remove_flag(header, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(footer, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_fade_in(header, DC_ANIM_SCREEN_MS, 0);
+        lv_obj_fade_in(footer, DC_ANIM_SCREEN_MS, 0);
+    } else if (!chrome) {
+        lv_obj_add_flag(header, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(footer, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (view < 0) lv_screen_load(scr);
+    else lv_screen_load_anim(scr, LV_SCR_LOAD_ANIM_FADE_IN, view == 0 ? 220 : DC_ANIM_SCREEN_MS, 0, true);
+    view = key;
+}
+
+void dc_ui_init(dc_app_t *app, uint64_t (*now_us)(void))
+{
+    dc_ui_app = app;
+    now_cb = now_us;
+    view = -1;
+    lv_obj_clean(lv_layer_top());
+    build_header();
+    build_footer();
+    boot_started_ms = lv_tick_get();
+    show_view(view_key());
+}
+
+void dc_ui_set_wifi(bool connected)
+{
+    wifi_connected = connected;
+}
+
+void dc_ui_update(void)
+{
+    if (dc_ui_app->phase == DC_PHASE_BOOT && lv_tick_elaps(boot_started_ms) >= DC_BOOT_MS) {
+        dc_app_boot_done(dc_ui_app);
+    }
+    int key = view_key();
+    if (key != view) show_view(key);
+    if (key == 0) return;
+
+    update_header();
+    update_footer();
+    if (key < 20) dc_ui_setup_update();
+    else if (key == 20 + DC_SCREEN_SPINDLE) dc_ui_spindle_update();
+    else if (key == 20 + DC_SCREEN_SYSTEM) update_system();
+}
