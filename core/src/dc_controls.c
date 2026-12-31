@@ -48,12 +48,13 @@ static const dc_softkeys_t TABLE[DC_CTX_COUNT] = {
     [DC_CTX_SETUP_PICKUP]        = { { "Back", NULL, "Skip for now", NULL }, NULL, NULL },
     [DC_CTX_SETUP_PICKUP_OK]     = { { "Back", NULL, NULL, NULL }, NULL, "next" },
     [DC_CTX_SETUP_DONE]          = { { "Back", NULL, NULL, NULL }, NULL, "finish" },
-    [DC_CTX_SPINDLE]             = { { "Next screen", "Material", "Target \xC2\xB7 Dia", MUTE_KEY }, NULL, "set target" },
-    [DC_CTX_SPINDLE_LOST]        = { { "Next screen", "Material", "Target \xC2\xB7 Dia", MUTE_KEY }, NULL, "dismiss" },
+    [DC_CTX_SPINDLE]             = { { "Next screen", "Feed chart", "Target \xC2\xB7 Dia", MUTE_KEY }, NULL, "set target" },
+    [DC_CTX_SPINDLE_LOST]        = { { "Next screen", "Feed chart", "Target \xC2\xB7 Dia", MUTE_KEY }, NULL, "dismiss" },
     [DC_CTX_SPINDLE_FOUND]       = { { "Not now", NULL, NULL, MUTE_KEY }, NULL, "set it up" },
     [DC_CTX_EDIT_TARGET]         = { { "Cancel", NULL, "Next: Dia", MUTE_KEY }, "change", "save" },
     [DC_CTX_EDIT_DIA]            = { { "Cancel", NULL, "Done", MUTE_KEY }, "change", "save" },
-    [DC_CTX_FEEDS]               = { { "Next screen", NULL, NULL, MUTE_KEY }, NULL, NULL },
+    [DC_CTX_FEEDS]               = { { "Next screen", NULL, "Show threads", MUTE_KEY }, "choose", NULL },
+    [DC_CTX_THREADS]             = { { "Next screen", NULL, "Show feeds", MUTE_KEY }, "choose", NULL },
     [DC_CTX_SYSTEM]              = { { "Next screen", NULL, "Run setup", MUTE_KEY }, NULL, NULL },
 };
 

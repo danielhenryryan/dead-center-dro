@@ -34,5 +34,6 @@ make 28 BarlowSemiCondensed-SemiBold.ttf dc_font_28 $text
 make 38 BarlowSemiCondensed-Bold.ttf dc_font_38 $text
 # shellcheck disable=SC2086
 make 54 BarlowSemiCondensed-Bold.ttf dc_font_54 $text
+make 110 BarlowSemiCondensed-Bold.ttf dc_font_110 --symbols "0123456789.ABCDE-"
 make 350 BarlowSemiCondensed-Bold.ttf dc_font_digits -r 0x30-0x39
 echo "Fonts written to $out"

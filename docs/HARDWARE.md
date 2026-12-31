@@ -133,6 +133,5 @@ Status: Decided, from the housing design. Still to check on the assembled unit.
 - Choose and mark the spindle socket.
 - Decide on per-socket fuses.
 - Confirm the footer labels line up with the keys on the assembled unit.
-- Photograph the thread and feed chart on the lathe's quick-change gearbox. The
-  manual refers to it but does not reproduce it, and the feed and threading
-  lever settings need it.
+- Check two worn cells of the gearbox chart against the plate: the feed at
+  B-E-8 (entered as .0055) and at A-D-8 (entered as .00138).

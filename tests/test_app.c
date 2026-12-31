@@ -325,6 +325,32 @@ static void lost_signal_message(void)
     CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
 }
 
+static void gearbox_chart_screen(void)
+{
+    disk_len = 0;
+    power_on();
+    press(DC_IN_PUSH);
+    walk_setup(true);
+    press(DC_IN_MATL); /* "Feed chart" */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_FEEDS);
+    CHECK_EQ(app.chart_index, 27);
+    turn(1);
+    CHECK_EQ(app.chart_index, 28);
+    turn(-40); /* stops at the coarse end */
+    CHECK_EQ(app.chart_index, 0);
+    turn(100); /* and at the fine end */
+    CHECK_EQ(app.chart_index, 53);
+    press(DC_IN_SET);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_THREADS);
+    CHECK_EQ(app.chart_index, 53); /* same setting, shown as a thread */
+    press(DC_IN_PUSH); /* pushing the knob does nothing here */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_THREADS);
+    press(DC_IN_SET);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_FEEDS);
+    press(DC_IN_MODE);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SYSTEM);
+}
+
 static void setup_can_be_run_again(void)
 {
     disk_len = 0;
@@ -361,6 +387,7 @@ int main(void)
     target_and_diameter_editing();
     live_reading_and_mute();
     lost_signal_message();
+    gearbox_chart_screen();
     setup_can_be_run_again();
     TEST_END();
 }

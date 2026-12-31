@@ -35,6 +35,7 @@ LV_FONT_DECLARE(dc_font_22);
 LV_FONT_DECLARE(dc_font_28);
 LV_FONT_DECLARE(dc_font_38);
 LV_FONT_DECLARE(dc_font_54);
+LV_FONT_DECLARE(dc_font_110); /* digits, a period and A to E only */
 LV_FONT_DECLARE(dc_font_digits);
 LV_IMAGE_DECLARE(dc_img_logo);
 

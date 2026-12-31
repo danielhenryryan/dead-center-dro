@@ -20,7 +20,8 @@ and the security checks.
 
 ## 0.4: speeds and feeds
 
-- Library, the speeds and feeds screen, "use as target".
+- Library of materials and operations on top of the gearbox chart (done in 0.1),
+  with "use as target".
 - Editing on the unit and from the page the unit serves.
 - Verified numbers for the Clausing 1301.
 

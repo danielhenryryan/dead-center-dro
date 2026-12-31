@@ -109,6 +109,23 @@ The unit cannot sense which range is engaged. It can tell when the range is
 wrong, though: if the spindle is turning more than 5 % outside the span of the
 range the target needs, the lathe must be in another one.
 
+## Gearbox chart
+
+`dc_gearbox` holds the chart from the plate on the quick-change gearbox: six
+rows (B-C, B-D, B-E, A-C, A-D, A-E, the sliding gear lever and gear selector)
+by nine positions of the thread-feed lever. Each of the 54 settings gives one
+thread pitch (4 to 224 per inch) and one feed (.0374 down to .00067 in per
+revolution), and the cross feed is half the longitudinal feed.
+
+Values are stored as the plate prints them, so the screen and the lathe never
+disagree. A test checks the copying: on this gearbox feed times threads per
+inch is the same for every setting, and each row is double the pitch of the
+one above, so a mistyped cell stands out.
+
+The Feeds & Threads screen steps through the chart with the knob and shows the
+three lever positions for the setting on screen. The same lookup will give the
+levers for a feed chosen by the speeds and feeds library.
+
 ## Knob feel
 
 `dc_knob` turns detents into steps. It has three gears, chosen from the average

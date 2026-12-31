@@ -31,6 +31,7 @@ void dc_app_init(dc_app_t *app, const dc_store_t *store, uint64_t now_us)
         dc_settings_decode(&app->settings, buf, n); /* leaves defaults on any fault */
     }
     app->phase = DC_PHASE_BOOT;
+    app->chart_index = 27; /* A-C-1, a common finishing feed */
     app->screen = (dc_screen_t)app->settings.last_screen;
     start_tach(app, now_us);
 }
@@ -72,7 +73,7 @@ dc_context_t dc_app_context(const dc_app_t *app)
         }
     }
     switch (app->screen) {
-    case DC_SCREEN_FEEDS:  return DC_CTX_FEEDS;
+    case DC_SCREEN_FEEDS:  return app->chart_threads ? DC_CTX_THREADS : DC_CTX_FEEDS;
     case DC_SCREEN_SYSTEM: return DC_CTX_SYSTEM;
     default: break;
     }
@@ -254,7 +255,16 @@ static void run_input(dc_app_t *app, dc_context_t ctx, dc_input_t in, int detent
         }
         break;
     case DC_CTX_FEEDS:
-        show_screen(app, DC_SCREEN_SYSTEM, now_us);
+    case DC_CTX_THREADS:
+        if (in == DC_IN_MODE) {
+            show_screen(app, DC_SCREEN_SYSTEM, now_us);
+        } else if (in == DC_IN_SET) {
+            app->chart_threads = !app->chart_threads;
+        } else {
+            /* One setting per detent, with no gears: the chart is only 54 long. */
+            int i = (int)app->chart_index + detents;
+            app->chart_index = (uint8_t)(i < 0 ? 0 : i >= DC_GEAR_COUNT ? DC_GEAR_COUNT - 1 : i);
+        }
         break;
     case DC_CTX_SYSTEM:
         if (in == DC_IN_MODE) {

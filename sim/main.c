@@ -207,7 +207,9 @@ static int play_script(void)
     press(DC_IN_MODE);
     press(DC_IN_MUTE); shot("spindle-muted");
     press(DC_IN_MUTE);
-    press(DC_IN_MODE); shot("speeds-and-feeds");
+    press(DC_IN_MODE); shot("feed-chart");
+    turn(-14); press(DC_IN_SET); shot("thread-chart");
+    press(DC_IN_SET);
     press(DC_IN_MODE); shot("system");
 
     /* A unit whose pickup was skipped during setup, then plugged in later. */

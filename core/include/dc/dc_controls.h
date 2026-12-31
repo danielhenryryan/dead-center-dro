@@ -41,7 +41,8 @@ typedef enum {
     DC_CTX_SPINDLE_FOUND,       /* an unconfigured pickup has started pulsing */
     DC_CTX_EDIT_TARGET,
     DC_CTX_EDIT_DIA,
-    DC_CTX_FEEDS,
+    DC_CTX_FEEDS,   /* gearbox chart, showing feeds   */
+    DC_CTX_THREADS, /* gearbox chart, showing threads */
     DC_CTX_SYSTEM,
     DC_CTX_COUNT
 } dc_context_t;

@@ -9,6 +9,7 @@
 #define DC_APP_H
 
 #include "dc/dc_controls.h"
+#include "dc/dc_gearbox.h"
 #include "dc/dc_knob.h"
 #include "dc/dc_settings.h"
 #include "dc/dc_spindle.h"
@@ -53,6 +54,9 @@ typedef struct {
     dc_edit_t edit;
     uint32_t edit_value;
     dc_knob_t knob;
+
+    bool chart_threads;    /* the gearbox chart is showing threads, not feeds */
+    uint8_t chart_index;   /* which of the 54 gearbox settings is shown */
 
     dc_setup_step_t setup_step;
     bool setup_single;     /* setup was opened for one step; return to work after it */

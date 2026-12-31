@@ -28,6 +28,8 @@ three speed ranges are from the Clausing manual; there is no cutting data yet.
 - **Says which gearing to use.** It names the speed range the target needs
   (Low, Intermediate or High, with the mark from the lathe's own selector), and
   if the spindle is turning in the wrong range it says to stop and change it.
+- **Feed and thread chart.** Turn the knob through the gearbox's 54 feeds and
+  threads and it shows where to put the three levers, as on the lathe's plate.
 - **A knob that can't run away.** A slow turn moves 5 RPM at a time; turning
   faster shifts gently into bigger steps, and any pause or reversal drops back
   to fine.
