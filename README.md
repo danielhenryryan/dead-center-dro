@@ -74,7 +74,7 @@ tools/screenshots.sh           # redraw every screen into docs/screens
 | `sim/` | Desktop simulator with a pretend lathe |
 | `tests/` | Unit tests for `core/` |
 | `firmware/` | ESP-IDF project for the display board (not started; see the roadmap) |
-| `docs/` | [Requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), [interface design](docs/ui-design.md) |
+| `docs/` | [Requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [hardware and wiring](docs/HARDWARE.md), [roadmap](docs/ROADMAP.md), [interface design](docs/ui-design.md) |
 
 ## Safety
 
