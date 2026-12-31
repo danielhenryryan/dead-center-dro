@@ -35,6 +35,13 @@ typedef enum { DC_EDIT_NONE = 0, DC_EDIT_TARGET, DC_EDIT_DIA } dc_edit_t;
 
 #define DC_CONTROLS_ALL 0x3F /* MODE, MATL, SET, MUTE, turn, push */
 #define DC_PICKUP_MAGNETS 8  /* magnets on the standard collar */
+#define DC_PICKUP_MAGNETS_MAX 16
+#define DC_SYSTEM_CHOICES 2  /* 0 = check the pickup again, 1 = run first-time setup */
+
+/* Holding MODE and MUTE while switching on erases everything. */
+#define DC_RESET_KEYS ((1u << DC_IN_MODE) | (1u << DC_IN_MUTE))
+#define DC_RESET_SHOW_US 1000000u /* held this long: say what is about to happen */
+#define DC_RESET_HOLD_US 6000000u /* held this long: do it */
 #define DC_WIFI_CHOICES 2    /* 0 = with a phone, 1 = skip for now */
 
 typedef struct {
@@ -64,8 +71,19 @@ typedef struct {
     uint8_t wifi_choice;
     bool wifi_joined;
     bool wifi_portal;      /* ask the platform to run the phone setup network */
+    uint8_t pickup_expect; /* magnets per turn the pickup check is looking for */
     uint8_t pickup_seen;   /* pulses counted during the pickup check */
     uint64_t pickup_last_us;
+
+    uint8_t system_choice; /* row picked on the System screen */
+
+    bool reset_tracking;   /* the keys have been looked at since power-on */
+    bool reset_armed;      /* MODE and MUTE were down at power-on and still are */
+    bool reset_prompt;     /* the reset screen is showing */
+    bool reset_done;       /* everything has been erased; waiting for the keys to be let go */
+    uint8_t reset_left_s;  /* seconds of holding still needed */
+    uint64_t reset_since_us;
+    bool wipe_wifi;        /* ask the platform to forget the Wi-Fi network too */
 
     bool pickup_found;     /* pulses are arriving on a pickup that isn't set up */
     bool pickup_dismissed;
@@ -80,6 +98,11 @@ void dc_app_boot_done(dc_app_t *app);
 
 /* A control was used. `detents` matters only for DC_IN_TURN. */
 void dc_app_input(dc_app_t *app, dc_input_t in, int detents, uint64_t now_us);
+
+/* Which keys are down right now: one bit per dc_input_t. Call it every tick,
+ * and once straight after dc_app_init, before any key press is passed on. It
+ * is only acted on at power-on, for the full reset. */
+void dc_app_keys_held(dc_app_t *app, uint8_t keys, uint64_t now_us);
 
 /* A pulse arrived from the spindle pickup socket. */
 void dc_app_pulse(dc_app_t *app, uint64_t pulse_us);

@@ -11,7 +11,7 @@ static dc_setup_step_t built;
 static lv_obj_t *heading, *body;
 static lv_obj_t *chip[6], *chip_text[6];   /* controls step */
 static lv_obj_t *option[DC_WIFI_CHOICES];  /* Wi-Fi step */
-static lv_obj_t *dot[DC_PICKUP_MAGNETS], *count; /* pickup step */
+static lv_obj_t *dot[DC_PICKUP_MAGNETS_MAX], *count; /* pickup step */
 
 static const lv_style_prop_t FADE_PROPS[] = { LV_STYLE_BG_COLOR, LV_STYLE_BORDER_COLOR, 0 };
 static lv_style_transition_dsc_t fade;
@@ -120,17 +120,19 @@ void dc_ui_setup_build(lv_obj_t *scr, dc_setup_step_t step)
 
     case DC_SETUP_PICKUP:
         body = paragraph(scr, top + 80, &dc_font_28, DC_COL_TEXT_2, "");
-        numbered(scr, top + 136, 1, "Plug the spindle pickup into the socket marked SPINDLE.");
-        numbered(scr, top + 200, 2, "With the lathe switched off, turn the chuck one full turn by hand.");
-        for (int i = 0; i < DC_PICKUP_MAGNETS; i++) {
-            dot[i] = dc_ui_box(scr, LEFT + i * 52, top + 290, 36, 36, DC_COL_SURFACE);
+        numbered(scr, top + 130, 1, "Plug the spindle pickup into the socket marked SPINDLE.");
+        numbered(scr, top + 190, 2, "With the lathe switched off, turn the chuck one full turn by hand.");
+        for (int i = 0; i < DC_PICKUP_MAGNETS_MAX; i++) {
+            dot[i] = dc_ui_box(scr, LEFT + i * 52, top + 262, 36, 36, DC_COL_SURFACE);
             lv_obj_set_style_radius(dot[i], 18, 0);
             lv_obj_set_style_border_width(dot[i], 2, 0);
             lv_obj_set_style_border_color(dot[i], lv_color_hex(DC_COL_DIVIDER), 0);
             lv_obj_set_style_transition(dot[i], &fade, 0);
         }
         count = dc_ui_label(scr, &dc_font_38, DC_COL_TEXT, "");
-        lv_obj_set_pos(count, LEFT + DC_PICKUP_MAGNETS * 52 + 24, top + 284);
+        lv_obj_set_pos(count, LEFT, top + 312);
+        paragraph(scr, top + 368, &dc_font_22, DC_COL_TEXT_2,
+                  "The standard collar has 8 magnets. If yours has a different number, turn the knob to set it.");
         break;
 
     default: /* DC_SETUP_DONE */
@@ -179,17 +181,21 @@ void dc_ui_setup_update(void)
         }
         break;
     case DC_SETUP_PICKUP: {
-        unsigned seen = app->pickup_seen > DC_PICKUP_MAGNETS ? DC_PICKUP_MAGNETS : app->pickup_seen;
-        bool ok = seen >= DC_PICKUP_MAGNETS;
+        unsigned want = app->pickup_expect;
+        unsigned seen = app->pickup_seen > want ? want : app->pickup_seen;
+        bool ok = seen >= want;
         dc_ui_text(heading, ok ? "The pickup is working" : "Check the spindle pickup");
-        dc_ui_text(body, ok ? "All 8 magnets were seen. Push the knob to go on."
-                            : "This checks that every magnet on the collar is being read.");
+        snprintf(buf, sizeof buf, want == 1 ? "The magnet was seen. Push the knob to go on."
+                                            : "All %u magnets were seen. Push the knob to go on.", want);
+        dc_ui_text(body, ok ? buf : "This checks that every magnet on the collar is being read.");
         dc_ui_color(body, ok ? DC_COL_ORANGE : DC_COL_TEXT_2);
-        for (unsigned i = 0; i < DC_PICKUP_MAGNETS; i++) {
+        for (unsigned i = 0; i < DC_PICKUP_MAGNETS_MAX; i++) {
+            if (i < want) lv_obj_remove_flag(dot[i], LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_add_flag(dot[i], LV_OBJ_FLAG_HIDDEN);
             lv_obj_set_style_bg_color(dot[i], lv_color_hex(i < seen ? DC_COL_GREEN : DC_COL_SURFACE), 0);
             lv_obj_set_style_border_color(dot[i], lv_color_hex(i < seen ? DC_COL_GREEN : DC_COL_DIVIDER), 0);
         }
-        snprintf(buf, sizeof buf, "%u of %u magnets seen", seen, (unsigned)DC_PICKUP_MAGNETS);
+        snprintf(buf, sizeof buf, "%u of %u magnet%s seen", seen, want, want == 1 ? "" : "s");
         dc_ui_text(count, buf);
         dc_ui_color(count, ok ? DC_COL_GREEN : DC_COL_TEXT);
         break;

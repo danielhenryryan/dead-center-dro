@@ -5,6 +5,7 @@
  *   dead-center-sim                 open a window (needs SDL2)
  *   dead-center-sim --shots DIR     no window: play a script and save pictures
  *   dead-center-sim --fresh         forget saved settings first (runs setup again)
+ *   dead-center-sim --hold-reset    start with MODE and MUTE held, as for a full reset
  */
 #define _POSIX_C_SOURCE 200809L
 
@@ -87,10 +88,14 @@ static void lathe_run(uint32_t ms)
     }
 }
 
+/* MODE and MUTE held down until this time, to try the full reset. */
+static uint64_t reset_keys_until;
+
 /* Move everything forward by `ms`. */
 static void advance(uint32_t ms)
 {
     clock_us += (uint64_t)ms * 1000;
+    dc_app_keys_held(&app, clock_us < reset_keys_until ? DC_RESET_KEYS : 0, clock_us);
     lathe_run(ms);
     dc_app_tick(&app, clock_us, lathe.presence);
     dc_ui_update();
@@ -165,6 +170,7 @@ static void magnets(int count)
 static void start_app(void)
 {
     dc_app_init(&app, &store, clock_us);
+    dc_app_keys_held(&app, clock_us < reset_keys_until ? DC_RESET_KEYS : 0, clock_us);
     dc_ui_init(&app, now_us);
 }
 
@@ -223,6 +229,12 @@ static int play_script(void)
     press(DC_IN_PUSH);
     run(600); shot("spindle-no-pickup");
     magnets(3); shot("spindle-pickup-found");
+
+    /* Switched on with MODE and MUTE held: the full reset. */
+    reset_keys_until = clock_us + 7000000;
+    start_app();
+    run(2600); shot("reset-warning");
+    run(3300); shot("reset-done");
 
     printf("%d pictures written to %s\n", shot_count - shot_failed, shot_dir);
     return shot_failed ? 1 : 0;
@@ -302,8 +314,9 @@ int main(int argc, char **argv)
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--shots") == 0 && i + 1 < argc) shot_dir = argv[++i];
         else if (strcmp(argv[i], "--fresh") == 0) remove(settings_path);
+        else if (strcmp(argv[i], "--hold-reset") == 0) reset_keys_until = clock_us + 7000000;
         else {
-            fprintf(stderr, "usage: %s [--fresh] [--shots DIR]\n", argv[0]);
+            fprintf(stderr, "usage: %s [--fresh] [--hold-reset] [--shots DIR]\n", argv[0]);
             return 2;
         }
     }

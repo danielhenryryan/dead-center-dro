@@ -28,12 +28,14 @@ typedef enum { DC_IN_MODE = 0, DC_IN_MATL, DC_IN_SET, DC_IN_MUTE, DC_IN_PUSH, DC
 /* Every situation the interface can be in. */
 typedef enum {
     DC_CTX_BOOT = 0,
+    DC_CTX_RESET,               /* MODE and MUTE held at power-on: erase everything? */
     DC_CTX_SETUP_WELCOME,
     DC_CTX_SETUP_CONTROLS,      /* waiting for each control to be tried */
     DC_CTX_SETUP_CONTROLS_DONE,
     DC_CTX_SETUP_WIFI,
     DC_CTX_SETUP_WIFI_PHONE,
     DC_CTX_SETUP_PICKUP,        /* waiting for pulses */
+    DC_CTX_SETUP_PICKUP_REDO,   /* the same, opened later from the System screen */
     DC_CTX_SETUP_PICKUP_OK,
     DC_CTX_SETUP_DONE,
     DC_CTX_SPINDLE,

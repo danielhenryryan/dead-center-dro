@@ -63,6 +63,15 @@ checksum. In the window:
 
 You can also click the bottom row of the screen, as you would touch it.
 
+## Reset and bench testing
+
+- **Full reset:** switch on while holding MODE and MUTE, and keep holding for
+  six seconds. Everything is erased and the next start is first-time setup. In
+  the simulator: `./build/sim/dead-center-sim --hold-reset`.
+- **Testing on another machine:** in the pickup step of setup, turn the knob to
+  set how many magnets your test rig has (one magnet on a drill chuck is
+  enough). The System screen can check the pickup again later.
+
 ## Tests and checks
 
 ```sh

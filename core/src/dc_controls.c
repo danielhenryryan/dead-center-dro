@@ -40,12 +40,14 @@ dc_cell_t dc_control_cell(dc_control_t c)
 
 static const dc_softkeys_t TABLE[DC_CTX_COUNT] = {
     [DC_CTX_BOOT]                = { { NULL, NULL, NULL, NULL }, NULL, NULL },
+    [DC_CTX_RESET]               = { { NULL, NULL, NULL, NULL }, NULL, NULL },
     [DC_CTX_SETUP_WELCOME]       = { { NULL, NULL, NULL, NULL }, NULL, "start" },
     [DC_CTX_SETUP_CONTROLS]      = { { "Press", "Press", "Press", "Press" }, "turn", "push" },
     [DC_CTX_SETUP_CONTROLS_DONE] = { { "Back", NULL, NULL, NULL }, NULL, "next" },
     [DC_CTX_SETUP_WIFI]          = { { "Back", NULL, NULL, NULL }, "choose", "select" },
     [DC_CTX_SETUP_WIFI_PHONE]    = { { "Back", NULL, "Skip Wi-Fi", NULL }, NULL, NULL },
-    [DC_CTX_SETUP_PICKUP]        = { { "Back", NULL, "Skip for now", NULL }, NULL, NULL },
+    [DC_CTX_SETUP_PICKUP]        = { { "Back", NULL, "Skip for now", NULL }, "magnets", NULL },
+    [DC_CTX_SETUP_PICKUP_REDO]   = { { "Cancel", NULL, "Forget pickup", NULL }, "magnets", NULL },
     [DC_CTX_SETUP_PICKUP_OK]     = { { "Back", NULL, NULL, NULL }, NULL, "next" },
     [DC_CTX_SETUP_DONE]          = { { "Back", NULL, NULL, NULL }, NULL, "finish" },
     [DC_CTX_SPINDLE]             = { { "Next screen", "Feed chart", "Target \xC2\xB7 Dia", MUTE_KEY }, NULL, "set target" },
@@ -55,7 +57,7 @@ static const dc_softkeys_t TABLE[DC_CTX_COUNT] = {
     [DC_CTX_EDIT_DIA]            = { { "Cancel", NULL, "Done", MUTE_KEY }, "change", "save" },
     [DC_CTX_FEEDS]               = { { "Next screen", NULL, "Show threads", MUTE_KEY }, "choose", NULL },
     [DC_CTX_THREADS]             = { { "Next screen", NULL, "Show feeds", MUTE_KEY }, "choose", NULL },
-    [DC_CTX_SYSTEM]              = { { "Next screen", NULL, "Run setup", MUTE_KEY }, NULL, NULL },
+    [DC_CTX_SYSTEM]              = { { "Next screen", NULL, NULL, MUTE_KEY }, "choose", "select" },
 };
 
 dc_softkeys_t dc_softkeys(dc_context_t ctx, bool muted)

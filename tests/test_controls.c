@@ -45,7 +45,7 @@ int main(void)
         if (k.turn) CHECK(strlen(k.turn) <= 10);
         if (k.push) CHECK(strlen(k.push) <= 10);
         /* Except at start-up, there is always a way forward or out. */
-        if (ctx != DC_CTX_BOOT) {
+        if (ctx != DC_CTX_BOOT && ctx != DC_CTX_RESET) { /* the way out of a reset is to let go */
             CHECK(k.key[0] || k.key[2] || k.push);
         }
     }

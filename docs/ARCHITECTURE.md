@@ -109,6 +109,27 @@ The unit cannot sense which range is engaged. It can tell when the range is
 wrong, though: if the spindle is turning more than 5 % outside the span of the
 range the target needs, the lathe must be in another one.
 
+## Reset and calibration
+
+There are two different things to undo, and they are kept apart.
+
+**Full reset.** Switch the unit on while holding MODE and MUTE. After one
+second a warning appears and counts down; after six seconds every setting is
+back to its default and saved that way, and the platform is asked (through
+`wipe_wifi`) to forget the Wi-Fi network. Letting go at any point cancels. The
+keys only count if they are already down when the unit powers up, so it cannot
+be triggered while working. This is the one control function that is not in
+the soft-key table, on purpose: it is meant to be hidden. The platform must
+report held keys with `dc_app_keys_held` straight after start-up.
+
+**Calibration.** Spindle speed is counted, not measured against a reference,
+so it has no trim to adjust: it is as accurate as the board's clock. The one
+thing to calibrate is how many magnets pass per turn. The pickup check sets
+that (8 for the standard collar, 1 to 16 for anything else, such as a single
+magnet on a drill press chuck for bench testing). The System screen can run
+that check again or forget the pickup, and neither touches anything else.
+Axis scales will each get the same: their own calibration and their own reset.
+
 ## Gearbox chart
 
 `dc_gearbox` holds the chart from the plate on the quick-change gearbox: six

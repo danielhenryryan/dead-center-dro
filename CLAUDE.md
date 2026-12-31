@@ -49,7 +49,8 @@ as the change, not later:
 - **One table for the controls.** What each button and the knob do, in every
   situation, is `TABLE` in `core/src/dc_controls.c`. The footer prompts and the
   input handling both come from it. Never give a control a function without a
-  label there, or a label without a function.
+  label there, or a label without a function. The one deliberate exception is
+  the hidden full reset (MODE and MUTE held at power-on).
 - **Never show a guess as a measurement.** With no trustworthy pulse signal the
   screen shows dashes, never zero, and never "stopped".
 - **Live digits are never animated**, and their positions never shift.

@@ -47,7 +47,7 @@ void dc_app_save_now(dc_app_t *app)
 
 void dc_app_boot_done(dc_app_t *app)
 {
-    if (app->phase != DC_PHASE_BOOT) return;
+    if (app->phase != DC_PHASE_BOOT || app->reset_armed) return;
     if (app->settings.setup_done) {
         app->phase = DC_PHASE_RUN;
         app->screen = (dc_screen_t)app->settings.last_screen;
@@ -61,14 +61,16 @@ void dc_app_boot_done(dc_app_t *app)
 
 dc_context_t dc_app_context(const dc_app_t *app)
 {
-    if (app->phase == DC_PHASE_BOOT) return DC_CTX_BOOT;
+    if (app->phase == DC_PHASE_BOOT) return app->reset_prompt ? DC_CTX_RESET : DC_CTX_BOOT;
     if (app->phase == DC_PHASE_SETUP) {
         switch (app->setup_step) {
         case DC_SETUP_WELCOME:    return DC_CTX_SETUP_WELCOME;
         case DC_SETUP_CONTROLS:   return app->controls_seen == DC_CONTROLS_ALL ? DC_CTX_SETUP_CONTROLS_DONE : DC_CTX_SETUP_CONTROLS;
         case DC_SETUP_WIFI:       return DC_CTX_SETUP_WIFI;
         case DC_SETUP_WIFI_PHONE: return DC_CTX_SETUP_WIFI_PHONE;
-        case DC_SETUP_PICKUP:     return app->pickup_seen >= DC_PICKUP_MAGNETS ? DC_CTX_SETUP_PICKUP_OK : DC_CTX_SETUP_PICKUP;
+        case DC_SETUP_PICKUP:
+            if (app->pickup_seen >= app->pickup_expect) return DC_CTX_SETUP_PICKUP_OK;
+            return app->setup_single ? DC_CTX_SETUP_PICKUP_REDO : DC_CTX_SETUP_PICKUP;
         default:                  return DC_CTX_SETUP_DONE;
         }
     }
@@ -97,6 +99,7 @@ static void show_screen(dc_app_t *app, dc_screen_t s, uint64_t now_us)
 static void begin_pickup_step(dc_app_t *app)
 {
     app->setup_step = DC_SETUP_PICKUP;
+    app->pickup_expect = app->settings.pickup_ppr ? app->settings.pickup_ppr : DC_PICKUP_MAGNETS;
     app->pickup_seen = 0;
     app->pickup_last_us = 0;
 }
@@ -114,7 +117,7 @@ static void leave_setup(dc_app_t *app, uint64_t now_us)
 /* Leaving the pickup step, with the pickup either proven or skipped. */
 static void finish_pickup(dc_app_t *app, bool working, uint64_t now_us)
 {
-    app->settings.pickup_ppr = working ? DC_PICKUP_MAGNETS : 0;
+    app->settings.pickup_ppr = working ? app->pickup_expect : 0;
     start_tach(app, now_us);
     mark_dirty(app, now_us);
     if (app->setup_single) {
@@ -171,9 +174,18 @@ static void setup_input(dc_app_t *app, dc_context_t ctx, dc_input_t in, int dete
         else begin_pickup_step(app);
         break;
     case DC_CTX_SETUP_PICKUP:
-        if (in == DC_IN_SET) finish_pickup(app, false, now_us);
-        else if (app->setup_single) leave_setup(app, now_us);
-        else app->setup_step = DC_SETUP_WIFI;
+    case DC_CTX_SETUP_PICKUP_REDO:
+        if (in == DC_IN_TURN) {
+            /* How many magnets the collar has: 8 as built, fewer for a test rig. */
+            int n = (int)app->pickup_expect + detents;
+            app->pickup_expect = (uint8_t)(n < 1 ? 1 : n > DC_PICKUP_MAGNETS_MAX ? DC_PICKUP_MAGNETS_MAX : n);
+        } else if (in == DC_IN_SET) {
+            finish_pickup(app, false, now_us);
+        } else if (app->setup_single) {
+            leave_setup(app, now_us); /* cancel: what was set up before still stands */
+        } else {
+            app->setup_step = DC_SETUP_WIFI;
+        }
         break;
     case DC_CTX_SETUP_PICKUP_OK:
         if (in == DC_IN_PUSH) finish_pickup(app, true, now_us);
@@ -269,6 +281,14 @@ static void run_input(dc_app_t *app, dc_context_t ctx, dc_input_t in, int detent
     case DC_CTX_SYSTEM:
         if (in == DC_IN_MODE) {
             show_screen(app, DC_SCREEN_SPINDLE, now_us);
+        } else if (in == DC_IN_TURN) {
+            int c = (int)app->system_choice + (detents > 0 ? 1 : -1);
+            app->system_choice = (uint8_t)(c < 0 ? 0 : c > DC_SYSTEM_CHOICES - 1 ? DC_SYSTEM_CHOICES - 1 : c);
+        } else if (app->system_choice == 0) {
+            /* Check the pickup again. Nothing changes unless the check is finished. */
+            app->phase = DC_PHASE_SETUP;
+            app->setup_single = true;
+            begin_pickup_step(app);
         } else {
             app->phase = DC_PHASE_SETUP;
             app->setup_single = false;
@@ -284,14 +304,64 @@ static void run_input(dc_app_t *app, dc_context_t ctx, dc_input_t in, int detent
 void dc_app_input(dc_app_t *app, dc_input_t in, int detents, uint64_t now_us)
 {
     dc_context_t ctx = dc_app_context(app);
-    if (ctx == DC_CTX_BOOT) { /* any control skips the start-up animation, nothing more */
-        dc_app_boot_done(app);
+    if (ctx == DC_CTX_RESET) return;
+    if (ctx == DC_CTX_BOOT) {
+        /* Any control skips the start-up animation, nothing more. MODE and MUTE
+         * don't, since holding them at power-on is how a full reset is asked for. */
+        if (in != DC_IN_MODE && in != DC_IN_MUTE) dc_app_boot_done(app);
         return;
     }
     if (!dc_input_active(ctx, in)) return;
     if (in == DC_IN_TURN && detents == 0) return;
     if (app->phase == DC_PHASE_SETUP) setup_input(app, ctx, in, detents, now_us);
     else run_input(app, ctx, in, detents, now_us);
+}
+
+/* Back to the state of a unit that has never been switched on. */
+static void factory_reset(dc_app_t *app, uint64_t now_us)
+{
+    dc_settings_defaults(&app->settings);
+    dc_app_save_now(app);
+    app->wipe_wifi = true;
+    app->screen = DC_SCREEN_SPINDLE;
+    app->edit = DC_EDIT_NONE;
+    app->chart_threads = false;
+    app->chart_index = 27;
+    app->system_choice = 0;
+    app->pickup_found = false;
+    app->pickup_dismissed = false;
+    app->wifi_joined = false;
+    start_tach(app, now_us);
+    app->reset_done = true;
+    app->reset_left_s = 0;
+}
+
+void dc_app_keys_held(dc_app_t *app, uint8_t keys, uint64_t now_us)
+{
+    if (app->phase != DC_PHASE_BOOT) return;
+    bool both = (keys & DC_RESET_KEYS) == DC_RESET_KEYS;
+    if (!app->reset_tracking) {
+        /* Only keys already down at power-on count. Pressing them later, while
+         * the logo is showing, does nothing. */
+        app->reset_tracking = true;
+        app->reset_armed = both;
+        app->reset_since_us = now_us;
+        return;
+    }
+    if (!app->reset_armed) return;
+    if (!both) { /* let go: carry on starting up, erased or not */
+        app->reset_armed = false;
+        app->reset_prompt = false;
+        return;
+    }
+    if (app->reset_done) return;
+    uint64_t held = now_us - app->reset_since_us;
+    if (held >= DC_RESET_HOLD_US) {
+        factory_reset(app, now_us);
+        return;
+    }
+    app->reset_prompt = held >= DC_RESET_SHOW_US;
+    app->reset_left_s = (uint8_t)((DC_RESET_HOLD_US - held + 999999u) / 1000000u);
 }
 
 void dc_app_pulse(dc_app_t *app, uint64_t pulse_us)

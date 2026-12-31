@@ -181,7 +181,7 @@ static void a_pickup_plugged_in_later_is_noticed(void)
     pulses(1, 100000);
     CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE_FOUND);
     press(DC_IN_PUSH);
-    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_PICKUP);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_PICKUP_REDO);
     pulses(8, 150000);
     press(DC_IN_PUSH);
     CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE); /* straight back to work */
@@ -351,6 +351,137 @@ static void gearbox_chart_screen(void)
     CHECK_EQ(dc_app_context(&app), DC_CTX_SYSTEM);
 }
 
+static void hold(uint8_t keys, uint32_t ms)
+{
+    for (uint32_t t = 0; t < ms; t += 50) {
+        now += 50000;
+        dc_app_keys_held(&app, keys, now);
+        dc_app_tick(&app, now, DC_PRESENT_UNKNOWN);
+    }
+}
+
+static void full_reset_at_power_on(void)
+{
+    disk_len = 0;
+    power_on();
+    dc_app_keys_held(&app, 0, now);
+    press(DC_IN_PUSH);
+    walk_setup(true);
+    press(DC_IN_MUTE);
+    press(DC_IN_MODE);
+    tick(1200000);
+    CHECK(app.settings.setup_done && app.settings.muted);
+
+    /* Pressing both keys after power-on, while the logo shows, does nothing. */
+    power_on();
+    dc_app_keys_held(&app, 0, now);
+    hold(DC_RESET_KEYS, 8000);
+    CHECK(!app.reset_prompt);
+    CHECK(app.settings.setup_done);
+
+    /* One key alone at power-on does nothing either. */
+    power_on();
+    hold((uint8_t)(1u << DC_IN_MODE), 8000);
+    CHECK(!app.reset_prompt);
+    CHECK(app.settings.setup_done);
+
+    /* Both held from power-on: nothing for a second, then a warning. */
+    power_on();
+    hold(DC_RESET_KEYS, 800);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_BOOT);
+    hold(DC_RESET_KEYS, 700);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_RESET);
+    CHECK(app.reset_left_s >= 4 && app.reset_left_s <= 5);
+    dc_app_boot_done(&app); /* the logo timer cannot end start-up mid-hold */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_RESET);
+    /* Letting go cancels, and nothing is lost. */
+    hold(0, 100);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_BOOT);
+    CHECK(app.settings.setup_done && app.settings.muted);
+    hold(DC_RESET_KEYS, 8000); /* pressing again now is too late to count */
+    CHECK(app.settings.setup_done);
+    dc_app_boot_done(&app);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_FEEDS); /* the screen it was on, as usual */
+
+    /* Held the whole six seconds: everything is erased and saved that way. */
+    power_on();
+    hold(DC_RESET_KEYS, 5800);
+    CHECK(!app.reset_done);
+    CHECK(app.settings.setup_done);
+    hold(DC_RESET_KEYS, 400);
+    CHECK(app.reset_done);
+    CHECK(app.wipe_wifi);
+    CHECK(!app.settings.setup_done && !app.settings.muted);
+    CHECK_EQ(app.settings.pickup_ppr, 0);
+    CHECK_EQ(app.settings.target_rpm, 750);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_RESET); /* the screen stays until the keys are let go */
+    hold(0, 100);
+    dc_app_boot_done(&app);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_WELCOME);
+    /* And it is still erased after another power cycle. */
+    power_on();
+    dc_app_keys_held(&app, 0, now);
+    dc_app_boot_done(&app);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_WELCOME);
+}
+
+static void pickup_calibration(void)
+{
+    /* A test rig with one magnet: turn the count down to 1 during setup. */
+    disk_len = 0;
+    power_on();
+    press(DC_IN_PUSH);
+    press(DC_IN_PUSH);
+    press(DC_IN_MODE); press(DC_IN_MATL); press(DC_IN_SET); press(DC_IN_MUTE); turn(1); press(DC_IN_PUSH);
+    press(DC_IN_PUSH); turn(1); press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_PICKUP);
+    CHECK_EQ(app.pickup_expect, 8);
+    turn(-20);
+    CHECK_EQ(app.pickup_expect, 1); /* never below one */
+    turn(40);
+    CHECK_EQ(app.pickup_expect, 16);
+    turn(-15);
+    pulses(1, 150000);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_PICKUP_OK);
+    press(DC_IN_PUSH);
+    press(DC_IN_PUSH);
+    CHECK_EQ(app.settings.pickup_ppr, 1);
+    /* 600 RPM with one magnet is one pulse every 100 ms. */
+    pulses(30, 100000);
+    tick(100);
+    CHECK_NEAR(app.shown_rpm, 600, 1);
+
+    /* Checking the pickup again from the System screen. */
+    tick(3000000);
+    press(DC_IN_MODE); press(DC_IN_MODE);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SYSTEM);
+    turn(-1);
+    press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_PICKUP_REDO);
+    CHECK_EQ(app.pickup_expect, 1); /* starts from what it was */
+    turn(7);
+    press(DC_IN_MODE); /* cancel: the old calibration stands */
+    CHECK_EQ(app.settings.pickup_ppr, 1);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
+
+    press(DC_IN_MODE); press(DC_IN_MODE);
+    press(DC_IN_PUSH);
+    turn(7);
+    pulses(8, 150000);
+    press(DC_IN_PUSH); /* finished: now it changes */
+    CHECK_EQ(app.settings.pickup_ppr, 8);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
+
+    /* "Forget pickup" clears just the calibration; the rest of the settings stay. */
+    press(DC_IN_MODE); press(DC_IN_MODE);
+    press(DC_IN_PUSH);
+    press(DC_IN_SET);
+    CHECK_EQ(app.settings.pickup_ppr, 0);
+    CHECK(app.settings.setup_done);
+    tick(1000);
+    CHECK_EQ(app.reading.health, DC_TACH_NOT_SET_UP);
+}
+
 static void setup_can_be_run_again(void)
 {
     disk_len = 0;
@@ -360,7 +491,8 @@ static void setup_can_be_run_again(void)
     press(DC_IN_MODE);
     press(DC_IN_MODE);
     CHECK_EQ(dc_app_context(&app), DC_CTX_SYSTEM);
-    press(DC_IN_SET);
+    turn(1); /* down to "First-time setup" */
+    press(DC_IN_PUSH);
     CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_WELCOME);
     press(DC_IN_PUSH);
     CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_CONTROLS); /* a fresh run checks the controls again */
@@ -388,6 +520,8 @@ int main(void)
     live_reading_and_mute();
     lost_signal_message();
     gearbox_chart_screen();
+    full_reset_at_power_on();
+    pickup_calibration();
     setup_can_be_run_again();
     TEST_END();
 }

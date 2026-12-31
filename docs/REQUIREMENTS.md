@@ -88,6 +88,18 @@ proven on the lathe yet.
 | Values stay on round numbers and stop dead at the machine's limits (45 and 2,000 RPM) | Done |
 | The timing is tuned on the real knob | Open: set by feel in the simulator so far |
 
+## 10. Reset and calibration
+
+| Requirement | Status |
+|---|---|
+| A full reset erases every setting, so the next power-up starts with first-time setup | Done in logic; the firmware must also forget the Wi-Fi network |
+| The full reset is hidden: switch on while holding MODE and MUTE, and keep holding for 6 seconds. It is not on any screen | Done |
+| The reset cannot happen by accident: the keys must already be down at power-on, a warning counts down, and letting go cancels | Done |
+| The spindle pickup's calibration is its magnets per turn: 8 for the standard collar, 1 to 16 settable for other rigs | Done |
+| The pickup can be checked again, or forgotten, from the System screen without touching any other setting | Done |
+| Backing out of a re-check leaves the old calibration in place | Done |
+| Each axis scale gets its own calibration and its own reset on the System screen | Planned with the axes |
+
 ## 9. Says which gearing to use
 
 | Requirement | Status |

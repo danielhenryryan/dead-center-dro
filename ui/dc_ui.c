@@ -274,28 +274,92 @@ static lv_obj_t *row(lv_obj_t *scr, int y, const char *name)
     return v;
 }
 
+/* The two rows the knob can pick sit in frames; the picked one is orange. */
+static lv_obj_t *sys_frame[DC_SYSTEM_CHOICES], *sys_setup, *sys_hint;
+static const lv_style_prop_t SYS_PROPS[] = { LV_STYLE_BG_COLOR, LV_STYLE_BORDER_COLOR, 0 };
+static lv_style_transition_dsc_t sys_fade;
+
+static lv_obj_t *choice_row(lv_obj_t *scr, int i, int y, const char *name)
+{
+    sys_frame[i] = dc_ui_box(scr, 36, y - 8, DC_SCREEN_W - 72, 64, DC_COL_SURFACE);
+    lv_obj_set_style_radius(sys_frame[i], 8, 0);
+    lv_obj_set_style_border_width(sys_frame[i], 2, 0);
+    lv_obj_set_style_transition(sys_frame[i], &sys_fade, 0);
+    lv_obj_t *n = dc_ui_label(scr, &dc_font_28, DC_COL_TEXT_2, name);
+    lv_obj_set_pos(n, 56, y + 6);
+    lv_obj_t *v = dc_ui_label(scr, &dc_font_38, DC_COL_TEXT, "");
+    lv_obj_set_pos(v, 380, y);
+    return v;
+}
+
 static void build_system(lv_obj_t *scr)
 {
-    lv_obj_t *v = row(scr, DC_BODY_Y + 30, "Version");
+    lv_style_transition_dsc_init(&sys_fade, SYS_PROPS, lv_anim_path_ease_out, DC_ANIM_FOCUS_MS, 0, NULL);
+    lv_obj_t *v = row(scr, DC_BODY_Y + 22, "Version");
     lv_label_set_text(v, DC_VERSION);
-    v = row(scr, DC_BODY_Y + 106, "Machine");
+    v = row(scr, DC_BODY_Y + 90, "Machine");
     lv_label_set_text(v, dc_ui_app->machine->name);
-    sys_pickup = row(scr, DC_BODY_Y + 182, "Spindle pickup");
-    sys_signal = row(scr, DC_BODY_Y + 258, "Missed pulses");
-    lv_obj_t *hint = dc_ui_label(scr, &dc_font_28, DC_COL_TEXT_2,
-                                 "Press SET to run setup again. More settings arrive in a later version.");
-    lv_obj_set_pos(hint, 48, DC_BODY_Y + 350);
+    sys_signal = row(scr, DC_BODY_Y + 158, "Missed pulses");
+    sys_pickup = choice_row(scr, 0, DC_BODY_Y + 250, "Spindle pickup");
+    sys_setup = choice_row(scr, 1, DC_BODY_Y + 326, "First-time setup");
+    sys_hint = dc_ui_label(scr, &dc_font_28, DC_COL_ORANGE, "");
+    lv_obj_set_pos(sys_hint, 56, DC_BODY_Y + 400);
 }
 
 static void update_system(void)
 {
     const dc_app_t *app = dc_ui_app;
-    char buf[48];
-    if (app->settings.pickup_ppr) snprintf(buf, sizeof buf, "Set up, %u magnets", (unsigned)app->settings.pickup_ppr);
-    else snprintf(buf, sizeof buf, "Not set up");
-    dc_ui_text(sys_pickup, buf);
+    char buf[64];
+    bool on;
     snprintf(buf, sizeof buf, "%u since power-up", (unsigned)app->reading.missed_total);
     dc_ui_text(sys_signal, buf);
+
+    on = app->system_choice == 0;
+    if (app->settings.pickup_ppr == 1) snprintf(buf, sizeof buf, "1 magnet per turn");
+    else if (app->settings.pickup_ppr) snprintf(buf, sizeof buf, "%u magnets per turn", (unsigned)app->settings.pickup_ppr);
+    else snprintf(buf, sizeof buf, "Not set up");
+    dc_ui_text(sys_pickup, buf);
+    dc_ui_text(sys_setup, "Done");
+    if (!on) dc_ui_text(sys_hint, "Push the knob to run first-time setup again.");
+    else if (app->settings.pickup_ppr) dc_ui_text(sys_hint, "Push the knob to check the pickup again, or to forget it.");
+    else dc_ui_text(sys_hint, "Push the knob to set the pickup up.");
+    for (int i = 0; i < DC_SYSTEM_CHOICES; i++) {
+        on = app->system_choice == i;
+        lv_obj_set_style_border_color(sys_frame[i], lv_color_hex(on ? DC_COL_ORANGE : DC_COL_DIVIDER), 0);
+        lv_obj_set_style_bg_color(sys_frame[i], lv_color_hex(on ? DC_COL_ORANGE_BG : DC_COL_BG), 0);
+    }
+}
+
+/* ---- full reset, asked for by holding MODE and MUTE at power-on ----------- */
+
+static lv_obj_t *reset_title, *reset_body;
+
+static void build_reset(lv_obj_t *scr)
+{
+    reset_title = dc_ui_label(scr, &dc_font_54, DC_COL_ORANGE, "");
+    lv_obj_set_pos(reset_title, 64, 120);
+    reset_body = dc_ui_label(scr, &dc_font_38, DC_COL_TEXT, "");
+    lv_obj_set_width(reset_body, DC_SCREEN_W - 128);
+    lv_label_set_long_mode(reset_body, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_line_space(reset_body, 8, 0);
+    lv_obj_set_pos(reset_body, 64, 220);
+}
+
+static void update_reset(void)
+{
+    const dc_app_t *app = dc_ui_app;
+    char buf[200];
+    if (app->reset_done) {
+        dc_ui_text(reset_title, "Everything is erased");
+        dc_ui_text(reset_body, "Let go of the buttons. Dead Center will start with first-time setup.");
+        return;
+    }
+    dc_ui_text(reset_title, "Erase everything?");
+    snprintf(buf, sizeof buf,
+             "Keep holding MODE and MUTE for %u more second%s to erase every setting and start over.\n\n"
+             "Let go now to keep everything as it is.",
+             (unsigned)app->reset_left_s, app->reset_left_s == 1 ? "" : "s");
+    dc_ui_text(reset_body, buf);
 }
 
 /* ---- the gearbox chart ---------------------------------------------------- */
@@ -374,7 +438,7 @@ static void update_feeds(void)
 static int view_key(void)
 {
     const dc_app_t *app = dc_ui_app;
-    if (app->phase == DC_PHASE_BOOT) return 0;
+    if (app->phase == DC_PHASE_BOOT) return app->reset_prompt ? 1 : 0;
     if (app->phase == DC_PHASE_SETUP) return 10 + (int)app->setup_step;
     return 20 + (int)app->screen;
 }
@@ -383,12 +447,13 @@ static void show_view(int key)
 {
     lv_obj_t *scr = dc_ui_new_screen();
     if (key == 0) build_boot(scr);
+    else if (key == 1) { build_reset(scr); update_reset(); }
     else if (key < 20) dc_ui_setup_build(scr, (dc_setup_step_t)(key - 10));
     else if (key == 20 + DC_SCREEN_FEEDS) { build_feeds(scr); update_feeds(); }
     else if (key == 20 + DC_SCREEN_SYSTEM) build_system(scr);
     else dc_ui_spindle_build(scr);
 
-    bool chrome = key != 0;
+    bool chrome = key > 1; /* the header and footer wait until start-up is over */
     if (chrome && lv_obj_has_flag(header, LV_OBJ_FLAG_HIDDEN)) {
         lv_obj_remove_flag(header, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(footer, LV_OBJ_FLAG_HIDDEN);
@@ -427,7 +492,8 @@ void dc_ui_update(void)
     }
     int key = view_key();
     if (key != view) show_view(key);
-    if (key == 0) return;
+    if (key == 1) update_reset();
+    if (key <= 1) return;
 
     update_header();
     update_footer();

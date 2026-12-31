@@ -126,6 +126,13 @@ measured from the middle of the head, positive to the viewer's right.
 
 Status: Decided, from the housing design. Still to check on the assembled unit.
 
+## For the firmware
+
+- MODE and MUTE must be readable the moment the unit powers up, before the logo
+  appears, since holding both at power-on asks for a full reset.
+- A full reset sets `wipe_wifi`; the firmware must then erase the stored Wi-Fi
+  network.
+
 ## Open items
 
 - Choose the GPIO pins.
