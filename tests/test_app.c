@@ -221,8 +221,8 @@ static void target_and_diameter_editing(void)
 
     press(DC_IN_SET);
     CHECK_EQ(dc_app_context(&app), DC_CTX_EDIT_TARGET);
-    turn(3);
-    CHECK_EQ(dc_app_target_rpm(&app), 780);
+    turn(3); /* slow detents are 5 RPM each */
+    CHECK_EQ(dc_app_target_rpm(&app), 765);
     press(DC_IN_MODE); /* cancel */
     CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
     CHECK_EQ(app.settings.target_rpm, 750);
@@ -230,12 +230,12 @@ static void target_and_diameter_editing(void)
     press(DC_IN_PUSH);
     turn(-4);
     press(DC_IN_PUSH); /* save, move on to diameter */
-    CHECK_EQ(app.settings.target_rpm, 710);
+    CHECK_EQ(app.settings.target_rpm, 730);
     CHECK_EQ(dc_app_context(&app), DC_CTX_EDIT_DIA);
-    turn(25);
-    CHECK_EQ(dc_app_dia_thou(&app), 1250);
+    turn(25); /* 0.005 in each */
+    CHECK_EQ(dc_app_dia_thou(&app), 1125);
     press(DC_IN_SET); /* "Done" saves too */
-    CHECK_EQ(app.settings.dia_thou, 1250);
+    CHECK_EQ(app.settings.dia_thou, 1125);
     CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE);
 
     /* A fast spin moves in bigger steps, and values stop at the machine's limits. */
@@ -250,8 +250,24 @@ static void target_and_diameter_editing(void)
         dc_app_input(&app, DC_IN_TURN, -1, now);
     }
     CHECK_EQ(dc_app_target_rpm(&app), 45);
+
+    /* Coming back off a limit, every value is still a multiple of 5, turning
+     * slowly or briskly. (Steps of 10 from 45 once gave 55, 65, 75 ...) */
+    turn(1);
+    CHECK_EQ(dc_app_target_rpm(&app), 50);
+    for (int i = 0; i < 30; i++) {
+        turn(1);
+        CHECK_EQ(dc_app_target_rpm(&app) % 5, 0);
+    }
+    CHECK_EQ(dc_app_target_rpm(&app), 200);
+    for (int i = 0; i < 12; i++) {
+        now += 60000;
+        dc_app_input(&app, DC_IN_TURN, 1, now);
+        CHECK_EQ(dc_app_target_rpm(&app) % 5, 0);
+    }
+    CHECK_EQ(dc_app_target_rpm(&app) % 10, 0); /* the middle gear lands on tens */
     press(DC_IN_MODE);
-    CHECK_EQ(app.settings.target_rpm, 710);
+    CHECK_EQ(app.settings.target_rpm, 730);
 }
 
 static void live_reading_and_mute(void)

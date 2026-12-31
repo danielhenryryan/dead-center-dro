@@ -3,7 +3,6 @@
 #include <string.h>
 
 #define SAVE_DELAY_US     1000000ULL /* settle time before settings are written */
-#define FAST_TURN_US      60000ULL   /* detents closer than this count as a fast spin */
 #define STRAY_WINDOW_US   5000000ULL
 #define PICKUP_BOUNCE_US  2000ULL
 
@@ -125,12 +124,16 @@ static void finish_pickup(dc_app_t *app, bool working, uint64_t now_us)
     }
 }
 
-static uint32_t step_value(uint32_t value, int detents, uint32_t step, uint32_t lo, uint32_t hi)
+/* What one detent is worth in each of the knob's three gears. A slow turn is
+ * always the first; see dc_knob.h for how the others are reached. */
+static const uint32_t RPM_STEP[DC_KNOB_GEARS] = { 5, 10, 25 };
+static const uint32_t DIA_STEP[DC_KNOB_GEARS] = { 5, 25, 100 }; /* thousandths of an inch */
+
+static void begin_edit(dc_app_t *app, dc_edit_t what, uint32_t value)
 {
-    int64_t v = (int64_t)value + (int64_t)detents * (int64_t)step;
-    if (v < (int64_t)lo) v = lo;
-    if (v > (int64_t)hi) v = hi;
-    return (uint32_t)v;
+    app->edit = what;
+    app->edit_value = value;
+    dc_knob_reset(&app->knob);
 }
 
 static void setup_input(dc_app_t *app, dc_context_t ctx, dc_input_t in, int detents, uint64_t now_us)
@@ -208,7 +211,7 @@ static void run_input(dc_app_t *app, dc_context_t ctx, dc_input_t in, int detent
         if (in == DC_IN_MODE) show_screen(app, DC_SCREEN_FEEDS, now_us);
         else if (in == DC_IN_MATL) show_screen(app, DC_SCREEN_FEEDS, now_us);
         else if (in == DC_IN_PUSH && ctx == DC_CTX_SPINDLE_LOST) dc_tach_ack_lost(&app->tach, now_us);
-        else { app->edit = DC_EDIT_TARGET; app->edit_value = app->settings.target_rpm; }
+        else begin_edit(app, DC_EDIT_TARGET, app->settings.target_rpm);
         break;
     case DC_CTX_SPINDLE_FOUND:
         if (in == DC_IN_MODE) {
@@ -224,27 +227,24 @@ static void run_input(dc_app_t *app, dc_context_t ctx, dc_input_t in, int detent
         if (in == DC_IN_MODE) {
             app->edit = DC_EDIT_NONE;
         } else if (in == DC_IN_TURN) {
-            bool fast = now_us - app->last_turn_us < FAST_TURN_US;
-            app->last_turn_us = now_us;
-            app->edit_value = step_value(app->edit_value, detents, fast ? 50 : 10,
-                                         app->machine->min_rpm, app->machine->max_rpm);
+            uint8_t gear = dc_knob_gear(&app->knob, detents, now_us);
+            app->edit_value = dc_knob_move(app->edit_value, detents, RPM_STEP[gear],
+                                           app->machine->min_rpm, app->machine->max_rpm);
         } else {
             if (app->settings.target_rpm != app->edit_value) {
                 app->settings.target_rpm = (uint16_t)app->edit_value;
                 mark_dirty(app, now_us);
             }
-            app->edit = DC_EDIT_DIA;
-            app->edit_value = app->settings.dia_thou;
+            begin_edit(app, DC_EDIT_DIA, app->settings.dia_thou);
         }
         break;
     case DC_CTX_EDIT_DIA:
         if (in == DC_IN_MODE) {
             app->edit = DC_EDIT_NONE;
         } else if (in == DC_IN_TURN) {
-            bool fast = now_us - app->last_turn_us < FAST_TURN_US;
-            app->last_turn_us = now_us;
-            app->edit_value = step_value(app->edit_value, detents, fast ? 100 : 10,
-                                         DC_DIA_THOU_MIN, DC_DIA_THOU_MAX);
+            uint8_t gear = dc_knob_gear(&app->knob, detents, now_us);
+            app->edit_value = dc_knob_move(app->edit_value, detents, DIA_STEP[gear],
+                                           DC_DIA_THOU_MIN, DC_DIA_THOU_MAX);
         } else {
             if (app->settings.dia_thou != app->edit_value) {
                 app->settings.dia_thou = app->edit_value;

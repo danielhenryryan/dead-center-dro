@@ -76,3 +76,14 @@ proven on the lathe yet.
 | No message depends on color alone | Done: each state has its own words and symbol |
 | There is always a visible way forward or out | Done; enforced by a test |
 | Turning the knob by accident on the main screen changes nothing | Done |
+
+## 8. The knob never runs away
+
+| Requirement | Status |
+|---|---|
+| A slow turn moves in the finest step: 5 RPM, or 0.005 in of diameter | Done |
+| Turning faster moves in bigger steps (10 then 25 RPM; 0.025 then 0.100 in), so a far-off value is quick to reach | Done |
+| A burst always starts fine and needs several detents at speed before it shifts up | Done |
+| Any pause, or reversing to correct an overshoot, drops straight back to the fine step | Done |
+| Values stay on round numbers and stop dead at the machine's limits (45 and 2,000 RPM) | Done |
+| The timing is tuned on the real knob | Open: set by feel in the simulator so far |

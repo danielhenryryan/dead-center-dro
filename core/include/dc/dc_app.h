@@ -9,6 +9,7 @@
 #define DC_APP_H
 
 #include "dc/dc_controls.h"
+#include "dc/dc_knob.h"
 #include "dc/dc_settings.h"
 #include "dc/dc_spindle.h"
 #include "dc/dc_tach.h"
@@ -51,7 +52,7 @@ typedef struct {
     dc_screen_t screen;
     dc_edit_t edit;
     uint32_t edit_value;
-    uint64_t last_turn_us;
+    dc_knob_t knob;
 
     dc_setup_step_t setup_step;
     bool setup_single;     /* setup was opened for one step; return to work after it */

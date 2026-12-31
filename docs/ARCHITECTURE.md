@@ -87,6 +87,27 @@ width, knob center, and the lit area of the screen), so each label sits above
 its control. If the housing changes, change the six numbers at the top of
 `dc_controls.c`.
 
+## Knob feel
+
+`dc_knob` turns detents into steps. It has three gears, chosen from the average
+spacing of the last three detents:
+
+| Gear | Detents arriving | Target speed | Diameter |
+|---|---|---|---|
+| Fine | Slower than about 11 a second | 5 RPM | 0.005 in |
+| Middle | About 11 to 28 a second | 10 RPM | 0.025 in |
+| Coarse | Faster than about 28 a second | 25 RPM | 0.100 in |
+
+Three rules keep it from running away. A burst always starts in the fine gear
+and cannot shift up until three spacings have been timed, so a quick flick
+stays fine. A pause of 150 ms or a change of direction drops back to fine at
+once, so correcting an overshoot is always precise. And each step lands on the
+next multiple of the gear's step, so values stay round and come back off a
+limit on the same grid they went in on.
+
+The three timing numbers are at the top of `core/include/dc/dc_knob.h`. They
+were chosen without the real knob in hand and should be tuned on it.
+
 ## Settings
 
 Stored as a 20-byte record: a marker, a format number, the values, and a

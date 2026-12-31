@@ -26,6 +26,9 @@ against the machine.
   dimensions so every label sits above its control.
 - **First-time setup** that walks through the controls, Wi-Fi and the spindle
   pickup, and notices a pickup plugged in later.
+- **A knob that can't run away.** A slow turn moves 5 RPM at a time; turning
+  faster shifts gently into bigger steps, and any pause or reversal drops back
+  to fine.
 - **Remembers** the screen it was on, the target speed, the work diameter and
   mute, and comes back to them at power-up.
 
