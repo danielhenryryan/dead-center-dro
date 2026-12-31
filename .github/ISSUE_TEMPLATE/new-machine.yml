@@ -1,0 +1,88 @@
+name: Add a machine
+description: Give the details of a lathe or mill so a machine profile can be written for it. No code needed.
+title: "Machine: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Dead Center shows numbers a machinist will set the machine by, so please give them as the manual or the machine's own plates do, and say where each came from. Photos of the plates are the most useful thing you can attach.
+
+        This is a public page. Leave out serial numbers, names and addresses, and check that photos show only the machine.
+  - type: input
+    id: name
+    attributes:
+      label: Maker and model
+      placeholder: Clausing 1301
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of machine is it?
+      options:
+        - Lathe
+        - Mill
+        - Drill press
+        - Something else
+    validations:
+      required: true
+  - type: dropdown
+    id: scheme
+    attributes:
+      label: How is spindle speed set?
+      description: Fixed-step machines are not supported yet, but knowing about them helps plan it.
+      options:
+        - A variable speed control, with one or more ranges
+        - Fixed steps (belt positions or a geared head)
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: ranges
+    attributes:
+      label: Speed ranges
+      description: For each range, its name as the manual or machine gives it, and its slowest and fastest spindle speed. Mention any symbol stamped beside it and attach a photo.
+      placeholder: |
+        LOW: 45 to 255 RPM (two small squares)
+        INTERMEDIATE: 180 to 1000 RPM (a framed rectangle)
+        HIGH: 360 to 2000 RPM (two bars)
+    validations:
+      required: true
+  - type: input
+    id: selector
+    attributes:
+      label: What does the manual call the control that picks a range?
+      placeholder: range selector
+  - type: textarea
+    id: speed_source
+    attributes:
+      label: Where did the speeds come from?
+      description: Manual and section, nameplate, or measured. Say if you have checked them at the machine.
+    validations:
+      required: true
+  - type: textarea
+    id: chart
+    attributes:
+      label: Feed and thread chart
+      description: Attach a sharp, square-on photo of the whole plate and close-ups of any worn cells. Name each lever and say how its positions are marked. Write "none" if the machine has no chart.
+    validations:
+      required: true
+  - type: textarea
+    id: chart_notes
+    attributes:
+      label: Anything the plate or manual says about using the chart
+      description: Cross feed ratio, which lever is used for threading, what must be stopped before moving a lever.
+  - type: input
+    id: magnets
+    attributes:
+      label: Magnets on your spindle collar
+      placeholder: "8"
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before sending
+      options:
+        - label: The numbers are copied as printed, not calculated or guessed.
+          required: true
+        - label: Nothing here identifies a person or a place.
+          required: true

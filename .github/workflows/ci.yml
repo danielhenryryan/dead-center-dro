@@ -17,6 +17,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y ninja-build cppcheck
+      - name: Machine profiles are sound and the built table matches them
+        run: |
+          python3 tools/machines.py check
+          python3 tools/machines.py build --check
       - name: Unit tests with sanitizers
         run: |
           cmake -S . -B build-test -G Ninja -DDC_BUILD_SIM=OFF -DDC_SANITIZE=ON
@@ -37,10 +41,12 @@ jobs:
         run: |
           cmake -S . -B build-sim -G Ninja -DDC_SANITIZE=ON -DCMAKE_DISABLE_FIND_PACKAGE_SDL2=ON
           cmake --build build-sim
-      - name: Play the whole script
+      - name: Play the whole script for every machine
         run: |
-          mkdir shots
-          ./build-sim/sim/dead-center-sim --shots shots
+          for machine in $(./build-sim/sim/dead-center-sim --machines | cut -d' ' -f1); do
+            mkdir -p "shots/$machine"
+            ./build-sim/sim/dead-center-sim --machine "$machine" --shots "shots/$machine"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screens

@@ -35,7 +35,9 @@ int main(void)
     CHECK_EQ(dc_display_rpm(570, 0), 0);
 
     /* Speed ranges: the lower range wins until the target nears its top. */
-    const dc_machine_t *m = dc_machine_clausing_1301();
+    const dc_machine_t *m = dc_machine_find("clausing-1301");
+    CHECK(m != NULL);
+    if (!m) TEST_END();
     CHECK_EQ(dc_range_for(m, 100), 0);
     CHECK_EQ(dc_range_for(m, 200), 0);   /* LOW and MID both reach it: LOW */
     CHECK_EQ(dc_range_for(m, 240), 1);   /* within 10 % of LOW's top: MID */
@@ -49,7 +51,7 @@ int main(void)
     /* The names are the manual's. */
     CHECK(m->range[0].name[0] == 'L' && m->range[1].name[0] == 'I' && m->range[2].name[0] == 'H');
 
-    /* A speed the range cannot give means the lathe is in another range. */
+    /* A speed the range cannot give means the machine is in another range. */
     const dc_range_t *mid = &m->range[1]; /* 180 to 1,000 */
     CHECK(!dc_range_excludes(mid, 7500));
     CHECK(!dc_range_excludes(mid, 10000));

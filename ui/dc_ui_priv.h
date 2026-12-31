@@ -35,7 +35,7 @@ LV_FONT_DECLARE(dc_font_22);
 LV_FONT_DECLARE(dc_font_28);
 LV_FONT_DECLARE(dc_font_38);
 LV_FONT_DECLARE(dc_font_54);
-LV_FONT_DECLARE(dc_font_110); /* digits, a period and A to E only */
+LV_FONT_DECLARE(dc_font_110); /* digits, a period, a hyphen and A to E only */
 LV_FONT_DECLARE(dc_font_digits);
 LV_IMAGE_DECLARE(dc_img_logo);
 
@@ -47,6 +47,7 @@ lv_obj_t *dc_ui_label(lv_obj_t *parent, const lv_font_t *font, uint32_t color, c
 void dc_ui_text(lv_obj_t *label, const char *text);        /* sets only if changed */
 void dc_ui_color(lv_obj_t *label, uint32_t color);
 void dc_ui_number(char *buf, size_t cap, uint32_t value);  /* 1,234 */
+void dc_ui_upper(char *buf, size_t cap, const char *text); /* a machine's word in capitals */
 void dc_ui_send(dc_input_t in, int detents);               /* a touch acting as a control */
 lv_obj_t *dc_ui_new_screen(void);
 

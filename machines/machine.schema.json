@@ -1,0 +1,310 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Dead Center machine profile",
+  "description": "Everything Dead Center knows about one machine: its name, its speed ranges and the marks on its range selector, and its feed and thread chart. One file per machine, named after its id. Run tools/machines.py check after any change. docs/MACHINES.md explains each part.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "name", "kind", "words", "pickup", "speeds"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Points an editor at this schema so it can check the file as you type."
+    },
+    "schema": {
+      "const": 1,
+      "description": "Version of this file layout. Always 1 for now."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 32,
+      "description": "Short name used in file names and commands: lower-case letters, digits and hyphens. Must match the file name."
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9 ./-]*$",
+      "maxLength": 24,
+      "description": "The machine's name as people say it, such as Clausing 1301: letters, digits, spaces, periods, slashes and hyphens. Shown on the start-up screen in capitals."
+    },
+    "kind": {
+      "enum": ["lathe", "mill", "drill-press", "other"],
+      "description": "What sort of machine this is. Recorded for later use; the screens do not act on it yet."
+    },
+    "example": {
+      "type": "boolean",
+      "description": "True for a made-up machine that only shows how a profile is written. Leave it out for a real machine."
+    },
+    "words": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["machine", "hand_turn", "work"],
+      "description": "Plain shop words the instructions use for this machine.",
+      "properties": {
+        "machine": {
+          "$ref": "#/$defs/word",
+          "description": "What the operator calls the machine: lathe, mill."
+        },
+        "hand_turn": {
+          "$ref": "#/$defs/word",
+          "description": "What to turn by hand to check the pickup: chuck, spindle."
+        },
+        "work": {
+          "$ref": "#/$defs/word",
+          "description": "What the diameter for surface speed belongs to: work on a lathe, cutter on a mill."
+        }
+      }
+    },
+    "pickup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["magnets"],
+      "properties": {
+        "magnets": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16,
+          "description": "Magnets on this machine's standard spindle collar. Setup starts from this number."
+        }
+      }
+    },
+    "speeds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "checked_at_machine", "scheme", "selector", "start_target_rpm", "ranges"],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "checked_at_machine": {
+          "$ref": "#/$defs/checked"
+        },
+        "scheme": {
+          "enum": ["variable-ranges"],
+          "description": "How the machine sets spindle speed. variable-ranges: one or more ranges, each covering a span of speeds through a variable control. Machines with fixed speed steps are not supported yet."
+        },
+        "selector": {
+          "type": "string",
+          "pattern": "^[a-z][a-z -]*$",
+          "maxLength": 20,
+          "description": "What the machine's manual calls the control that picks a range, in lower-case letters, spaces and hyphens: range selector, back gear lever."
+        },
+        "start_target_rpm": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 6000,
+          "multipleOf": 5,
+          "description": "Target speed a new unit starts with. Must fall inside one of the ranges."
+        },
+        "ranges": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "description": "The speed ranges, slowest first.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "min_rpm", "max_rpm"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Z0-9][A-Z0-9 -]*$",
+                "maxLength": 12,
+                "description": "The range's name as the manual gives it, in capitals, digits, spaces and hyphens only: LOW, INTERMEDIATE, HIGH."
+              },
+              "min_rpm": {
+                "type": "integer",
+                "minimum": 5,
+                "maximum": 6000
+              },
+              "max_rpm": {
+                "type": "integer",
+                "minimum": 5,
+                "maximum": 6000
+              },
+              "mark": {
+                "type": "array",
+                "maxItems": 4,
+                "description": "The symbol stamped beside this range on the machine, drawn from up to four rectangles on a 42 by 42 grid. Leave it out if the selector is marked with words.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["x", "y", "w", "h", "line"],
+                  "properties": {
+                    "x": { "type": "integer", "minimum": 0, "maximum": 41 },
+                    "y": { "type": "integer", "minimum": 0, "maximum": 41 },
+                    "w": { "type": "integer", "minimum": 1, "maximum": 42 },
+                    "h": { "type": "integer", "minimum": 1, "maximum": 42 },
+                    "line": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 8,
+                      "description": "Outline thickness. 0 fills the rectangle solid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "chart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "checked_at_machine", "units", "controls", "rows", "start_at"],
+      "description": "The feed and thread chart from the machine's gearbox plate. Leave the whole section out for a machine without one.",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "checked_at_machine": {
+          "$ref": "#/$defs/checked"
+        },
+        "units": {
+          "enum": ["inch"],
+          "description": "inch: threads per inch and inches per revolution. Metric charts are not supported yet."
+        },
+        "controls": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "description": "The levers or knobs that set the gearbox, in the order the manual lists them. The last one runs across the top of the chart.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "positions"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Z0-9][A-Z0-9 -]*$",
+                "maxLength": 18,
+                "description": "The control's name as the manual gives it, in capitals, digits, spaces and hyphens only."
+              },
+              "positions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 12,
+                "items": {
+                  "$ref": "#/$defs/position"
+                }
+              }
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 48,
+          "description": "The chart, one row at a time, coarsest first. Each row is one setting of every control except the last, and holds one value per position of the last control.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["at", "tpi", "feed"],
+            "properties": {
+              "at": {
+                "type": "array",
+                "maxItems": 2,
+                "description": "Where each control except the last is set for this row.",
+                "items": {
+                  "$ref": "#/$defs/position"
+                }
+              },
+              "tpi": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 12,
+                "description": "Threads per inch, exactly as the plate prints them. null for a blank cell.",
+                "items": {
+                  "$ref": "#/$defs/cell"
+                }
+              },
+              "feed": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 12,
+                "description": "Feed in inches per revolution, exactly as the plate prints it. null for a blank cell.",
+                "items": {
+                  "$ref": "#/$defs/cell"
+                }
+              }
+            }
+          }
+        },
+        "start_at": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "description": "The setting the chart screen opens on: one position per control.",
+          "items": {
+            "$ref": "#/$defs/position"
+          }
+        },
+        "cross_feed": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ratio", "label"],
+          "description": "Cross feed as a fraction of the chart's feed, if the plate states one.",
+          "properties": {
+            "ratio": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Two whole numbers: [1, 2] means half.",
+              "items": { "type": "integer", "minimum": 1, "maximum": 100 }
+            },
+            "label": {
+              "$ref": "#/$defs/sentence",
+              "maxLength": 24,
+              "description": "Words shown before the cross feed value: Cross feed is half"
+            }
+          }
+        },
+        "note": {
+          "$ref": "#/$defs/sentence",
+          "maxLength": 60,
+          "description": "One instruction shown under the levers. Say what the manual says about moving them."
+        },
+        "thread_note": {
+          "$ref": "#/$defs/sentence",
+          "maxLength": 44,
+          "description": "One instruction shown while the chart is on threads."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "word": {
+      "type": "string",
+      "pattern": "^[a-z][a-z ]*$",
+      "maxLength": 12,
+      "description": "One or two plain words in lower case."
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[ -~]+$",
+      "minLength": 8,
+      "maxLength": 400,
+      "description": "Where these numbers came from: which manual and section, or which plate on the machine."
+    },
+    "checked": {
+      "type": "boolean",
+      "description": "True only if someone compared these numbers with the machine itself, not just a manual."
+    },
+    "position": {
+      "type": "string",
+      "pattern": "^[0-9A-E.-]{1,3}$",
+      "description": "A position is one to three characters as marked on the machine. The large type on screen has only digits, a period, a hyphen and A to E."
+    },
+    "cell": {
+      "type": ["string", "null"],
+      "pattern": "^([0-9]{1,3}(\\.[0-9]{1,5})?|\\.[0-9]{1,5})$",
+      "maxLength": 6,
+      "description": "A value exactly as the plate prints it, in quotes, digits and a period only: \"11.5\" or \".0130\". Use null for a blank cell."
+    },
+    "sentence": {
+      "type": "string",
+      "pattern": "^[A-Z][ -~]*[.A-Za-z0-9]$",
+      "description": "Plain words starting with a capital letter."
+    }
+  }
+}

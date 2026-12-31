@@ -16,7 +16,7 @@
 static lv_obj_t *caption, *digit[DIGITS], *dash[3];
 static lv_obj_t *cue, *cue_icon, *cue_title, *cue_sub, *cue_dev, *gauge, *gauge_mark;
 static lv_obj_t *tile[3], *tile_value[3], *tile_unit[3], *tile_sub[3];
-static lv_obj_t *range_symbol[3]; /* the marks on the lathe's own range selector */
+static lv_obj_t *range_symbol[DC_RANGES_MAX]; /* the marks on the machine's own range selector */
 static int gauge_x = -1;
 
 static const lv_style_prop_t CUE_PROPS[] = { LV_STYLE_BG_COLOR, LV_STYLE_BORDER_COLOR, 0 };
@@ -42,32 +42,30 @@ static void build_tile(lv_obj_t *scr, int i, int x, int w, const char *name)
     lv_obj_set_pos(tile_sub[i], 16, 86);
 }
 
-/* The range selector on the headstock is marked with symbols, not words: two
- * small squares for Low, a framed rectangle for Intermediate, two bars for
- * High. Showing the same mark beside the name leaves no doubt which to pick. */
+/* Where a machine's range selector is marked with symbols instead of words,
+ * its profile gives each range's mark as a few rectangles. Showing the same
+ * mark beside the name leaves no doubt which to pick. */
 static void build_range_symbols(void)
 {
-    for (int i = 0; i < 3; i++) {
-        lv_obj_t *box = dc_ui_box(tile[2], 16, 32, 46, 46, DC_COL_BG);
+    const dc_machine_t *m = dc_ui_app->machine;
+    for (int i = 0; i < DC_RANGES_MAX; i++) {
+        range_symbol[i] = NULL;
+        if (i >= m->range_count || m->range[i].mark_count == 0) continue;
+        lv_obj_t *box = dc_ui_box(tile[2], 16, 32, DC_MARK_GRID + 4, DC_MARK_GRID + 4, DC_COL_BG);
         lv_obj_set_style_border_width(box, 2, 0);
         lv_obj_set_style_border_color(box, lv_color_hex(DC_COL_TEXT), 0);
         lv_obj_set_style_radius(box, 3, 0);
         lv_obj_set_style_bg_opa(box, LV_OPA_TRANSP, 0);
-        if (i == 0) {
-            for (int k = 0; k < 2; k++) {
-                lv_obj_t *sq = dc_ui_box(box, 16, 7 + k * 16, 10, 10, DC_COL_BG);
-                lv_obj_set_style_bg_opa(sq, LV_OPA_TRANSP, 0);
-                lv_obj_set_style_border_width(sq, 2, 0);
-                lv_obj_set_style_border_color(sq, lv_color_hex(DC_COL_TEXT), 0);
+        for (int k = 0; k < m->range[i].mark_count; k++) {
+            const dc_mark_rect_t *q = &m->range[i].mark[k];
+            if (q->line == 0) {
+                dc_ui_box(box, q->x, q->y, q->w, q->h, DC_COL_TEXT);
+            } else {
+                lv_obj_t *outline = dc_ui_box(box, q->x, q->y, q->w, q->h, DC_COL_BG);
+                lv_obj_set_style_bg_opa(outline, LV_OPA_TRANSP, 0);
+                lv_obj_set_style_border_width(outline, q->line, 0);
+                lv_obj_set_style_border_color(outline, lv_color_hex(DC_COL_TEXT), 0);
             }
-        } else if (i == 1) {
-            lv_obj_t *frame = dc_ui_box(box, 4, 4, 34, 34, DC_COL_BG);
-            lv_obj_set_style_bg_opa(frame, LV_OPA_TRANSP, 0);
-            lv_obj_set_style_border_width(frame, 3, 0);
-            lv_obj_set_style_border_color(frame, lv_color_hex(DC_COL_TEXT), 0);
-        } else {
-            dc_ui_box(box, 19, 6, 4, 12, DC_COL_TEXT);
-            dc_ui_box(box, 19, 24, 4, 12, DC_COL_TEXT);
         }
         range_symbol[i] = box;
     }
@@ -133,7 +131,7 @@ void dc_ui_spindle_build(lv_obj_t *scr)
 
     build_tile(scr, 0, 14, 320, "TARGET SPEED");
     build_tile(scr, 1, 334, 330, "SURFACE SPEED");
-    build_tile(scr, 2, 664, 346, "SPEED RANGE"); /* wide enough for INTERMEDIATE */
+    build_tile(scr, 2, 664, 346, "SPEED RANGE"); /* wide enough for a 12-letter name: INTERMEDIATE */
     build_range_symbols();
     dc_ui_box(scr, 334, TILE_Y + 6, 1, 106, DC_COL_DIVIDER);
     dc_ui_box(scr, 664, TILE_Y + 6, 1, 106, DC_COL_DIVIDER);
@@ -223,6 +221,7 @@ void dc_ui_spindle_update(void)
     const dc_tach_reading_t *r = &app->reading;
     dc_context_t ctx = dc_app_context(app);
     uint32_t target = app->settings.target_rpm;
+    const dc_machine_t *m = app->machine;
     char a[48], b[96], n1[16], n2[16];
 
     /* ---- the big number ---- */
@@ -232,15 +231,16 @@ void dc_ui_spindle_update(void)
     /* ---- the cue strip ---- */
     bool gauge_on = false;
     if (ctx == DC_CTX_EDIT_TARGET || ctx == DC_CTX_EDIT_DIA) {
-        set_cue(TONE_ORANGE, LV_SYMBOL_EDIT,
-                ctx == DC_CTX_EDIT_TARGET ? "SET TARGET SPEED" : "SET WORK DIAMETER",
+        dc_ui_upper(n1, sizeof n1, m->word_work);
+        snprintf(a, sizeof a, "SET %s DIAMETER", n1);
+        set_cue(TONE_ORANGE, LV_SYMBOL_EDIT, ctx == DC_CTX_EDIT_TARGET ? "SET TARGET SPEED" : a,
                 "Turn the knob to change it. Push to save.");
     } else if (ctx == DC_CTX_SPINDLE_FOUND) {
         set_cue(TONE_ORANGE, LV_SYMBOL_PLUS, "SPINDLE PICKUP FOUND", "Push the knob to set it up.");
     } else switch (r->health) {
     case DC_TACH_NOT_SET_UP:
-        set_cue(TONE_NEUTRAL, LV_SYMBOL_WARNING, "NO SPINDLE PICKUP",
-                "Plug it in and turn the chuck by hand to set it up.");
+        snprintf(b, sizeof b, "Plug it in and turn the %s by hand to set it up.", m->word_hand_turn);
+        set_cue(TONE_NEUTRAL, LV_SYMBOL_WARNING, "NO SPINDLE PICKUP", b);
         break;
     case DC_TACH_UNPLUGGED:
         set_cue(TONE_RED, LV_SYMBOL_WARNING, "PICKUP UNPLUGGED", "Plug the spindle pickup back in.");
@@ -254,7 +254,7 @@ void dc_ui_spindle_update(void)
         /* Stopped is the only time the range may be changed, so say which. */
         int want = dc_app_range(app);
         dc_ui_number(n1, sizeof n1, target);
-        if (want >= 0) snprintf(b, sizeof b, "Target is %s RPM. Use the %s range.", n1, app->machine->range[want].name);
+        if (want >= 0) snprintf(b, sizeof b, "Target is %s RPM. Use the %s range.", n1, m->range[want].name);
         else snprintf(b, sizeof b, "Target is %s RPM.", n1);
         set_cue(TONE_NEUTRAL, LV_SYMBOL_STOP, "STOPPED", b);
         break;
@@ -262,8 +262,8 @@ void dc_ui_spindle_update(void)
     default: {
         if (dc_app_wrong_range(app)) {
             /* No amount of turning the speed control will reach the target. */
-            snprintf(b, sizeof b, "Stop the spindle, then turn the range selector to %s.",
-                     app->machine->range[dc_app_range(app)].name);
+            snprintf(b, sizeof b, "Stop the spindle, then turn the %s to %s.", m->selector,
+                     m->range[dc_app_range(app)].name);
             set_cue(TONE_ORANGE, LV_SYMBOL_REFRESH, "CHANGE SPEED RANGE", b);
             break;
         }
@@ -313,19 +313,20 @@ void dc_ui_spindle_update(void)
     }
     place_unit(1, "ft/min");
     uint32_t dia = dc_app_dia_thou(app);
-    snprintf(b, sizeof b, "\xC3\x98 %u.%03u in work", (unsigned)(dia / 1000), (unsigned)(dia % 1000));
+    snprintf(b, sizeof b, "\xC3\x98 %u.%03u in %s", (unsigned)(dia / 1000), (unsigned)(dia % 1000), m->word_work);
     dc_ui_text(tile_sub[1], b);
     focus_tile(1, ctx == DC_CTX_EDIT_DIA);
 
     /* ---- speed range ---- */
     int range = dc_app_range(app);
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < DC_RANGES_MAX; i++) {
+        if (!range_symbol[i]) continue;
         if (i == range) lv_obj_remove_flag(range_symbol[i], LV_OBJ_FLAG_HIDDEN);
         else lv_obj_add_flag(range_symbol[i], LV_OBJ_FLAG_HIDDEN);
     }
-    lv_obj_set_x(tile_value[2], range >= 0 ? 74 : 16);
+    lv_obj_set_x(tile_value[2], range >= 0 && range_symbol[range] ? 74 : 16);
     if (range >= 0) {
-        const dc_range_t *g = &app->machine->range[range];
+        const dc_range_t *g = &m->range[range];
         dc_ui_text(tile_value[2], g->name);
         dc_ui_number(n1, sizeof n1, g->min_rpm);
         dc_ui_number(n2, sizeof n2, g->max_rpm);

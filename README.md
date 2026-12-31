@@ -1,7 +1,9 @@
 # Dead Center
 
 A spindle tachometer and surface-speed readout for a Clausing 1301 lathe, built
-to grow into a full digital readout (DRO). It runs on a Waveshare
+to grow into a full digital readout (DRO). Everything about the machine is kept
+in a [machine profile](docs/MACHINES.md), so other machines can be added
+without touching the code. It runs on a Waveshare
 ESP32-P4-WIFI6-Touch-LCD-7B (7 inch, 1024 x 600) and is worked with four
 buttons and a knob, so it can be used with oily hands. The touchscreen works
 too, but is never needed.
@@ -35,6 +37,8 @@ three speed ranges are from the Clausing manual; there is no cutting data yet.
   to fine.
 - **Remembers** the screen it was on, the target speed, the work diameter and
   mute, and comes back to them at power-up.
+- **Machine profiles.** The Clausing's ranges, selector marks, lever names and
+  chart are one data file. Another machine is another file.
 
 | Setup | Fault | Editing |
 |---|---|---|
@@ -56,12 +60,30 @@ checksum. In the window:
 |---|---|
 | `1` `2` `3` `4` | MODE, MATL, SET, MUTE |
 | Left / Right, Enter | Turn the knob, push it |
-| `g`, Up / Down, `s` | Run the lathe at 570 RPM, faster or slower, stop |
+| `g`, Up / Down, `s` | Run the machine a little under its target (570 RPM on the Clausing), faster or slower, stop |
 | `m` | One magnet passes the pickup (turning the chuck by hand) |
 | `f`, `x`, `u` | Missed pulses, cut the signal, unplug the pickup |
 | `w`, `q` | Phone finished Wi-Fi setup, quit |
 
 You can also click the bottom row of the screen, as you would touch it.
+
+## Other machines
+
+Each machine is one file in [`machines/`](machines), checked and built into the
+program by one tool:
+
+```sh
+tools/machines.py list                 # what machines there are
+tools/machines.py new my-lathe         # start a profile from an example
+tools/machines.py check                # say what is wrong, and where
+tools/machines.py build                # build the profiles into the program
+./build/sim/dead-center-sim --machine my-lathe --shots out   # see every screen
+```
+
+[docs/MACHINES.md](docs/MACHINES.md) says what a profile can describe today,
+what to collect at the machine, and how to send one in. Not a programmer?
+[Open a machine issue](../../issues/new?template=new-machine.yml) with the
+details and photos of the plates.
 
 ## Reset and bench testing
 
@@ -77,20 +99,23 @@ You can also click the bottom row of the screen, as you would touch it.
 ```sh
 cmake -S . -B build-test -G Ninja -DDC_BUILD_SIM=OFF -DDC_SANITIZE=ON
 cmake --build build-test && ctest --test-dir build-test --output-on-failure
-tools/security_check.sh        # secrets, personal content, static analysis
-tools/screenshots.sh           # redraw every screen into docs/screens
+tools/machines.py build --check   # the built machine table matches machines/
+tools/security_check.sh           # secrets, personal content, static analysis
+tools/screenshots.sh              # redraw every screen into docs/screens
 ```
 
 ## Layout
 
 | Folder | What is in it |
 |---|---|
+| `machines/` | One profile per machine: ranges, selector marks, lever names, feed and thread chart. See [adding a machine](docs/MACHINES.md) |
 | `core/` | All behavior, in portable C with no hardware or screen: speed measurement, controls, settings, setup flow |
 | `ui/` | The screens, drawn with LVGL. Shared by the simulator and the board |
 | `sim/` | Desktop simulator with a pretend lathe |
-| `tests/` | Unit tests for `core/` |
+| `tests/` | Unit tests for `core/` and for the machine profile tool |
+| `tools/` | Machine profiles (`machines.py`), screenshots, fonts, and the security check |
 | `firmware/` | ESP-IDF project for the display board (not started; see the roadmap) |
-| `docs/` | [Requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [hardware and wiring](docs/HARDWARE.md), [roadmap](docs/ROADMAP.md), [interface design](docs/ui-design.md) |
+| `docs/` | [Requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [machines](docs/MACHINES.md), [hardware and wiring](docs/HARDWARE.md), [roadmap](docs/ROADMAP.md), [interface design](docs/ui-design.md) |
 
 ## Safety
 

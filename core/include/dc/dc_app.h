@@ -34,7 +34,6 @@ typedef enum {
 typedef enum { DC_EDIT_NONE = 0, DC_EDIT_TARGET, DC_EDIT_DIA } dc_edit_t;
 
 #define DC_CONTROLS_ALL 0x3F /* MODE, MATL, SET, MUTE, turn, push */
-#define DC_PICKUP_MAGNETS 8  /* magnets on the standard collar */
 #define DC_PICKUP_MAGNETS_MAX 16
 #define DC_SYSTEM_CHOICES 2  /* 0 = check the pickup again, 1 = run first-time setup */
 
@@ -63,7 +62,7 @@ typedef struct {
     dc_knob_t knob;
 
     bool chart_threads;    /* the gearbox chart is showing threads, not feeds */
-    uint8_t chart_index;   /* which of the 54 gearbox settings is shown */
+    uint8_t chart_index;   /* which setting of the machine's chart is shown */
 
     dc_setup_step_t setup_step;
     bool setup_single;     /* setup was opened for one step; return to work after it */
@@ -91,7 +90,8 @@ typedef struct {
     uint64_t stray_first_us;
 } dc_app_t;
 
-void dc_app_init(dc_app_t *app, const dc_store_t *store, uint64_t now_us);
+/* `machine` is the profile this unit is built for; NULL means the first one. */
+void dc_app_init(dc_app_t *app, const dc_machine_t *machine, const dc_store_t *store, uint64_t now_us);
 
 /* The start-up animation has finished (or was skipped). */
 void dc_app_boot_done(dc_app_t *app);

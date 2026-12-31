@@ -1,0 +1,99 @@
+{
+  "$schema": "./machine.schema.json",
+  "schema": 1,
+  "id": "clausing-1301",
+  "name": "Clausing 1301",
+  "kind": "lathe",
+  "words": {
+    "machine": "lathe",
+    "hand_turn": "chuck",
+    "work": "work"
+  },
+  "pickup": {
+    "magnets": 8
+  },
+  "speeds": {
+    "source": "Clausing 1300 series operating manual, Controls and Operation: Speed Range Selector. Low gear drive, Intermediate gear drive and High direct drive.",
+    "checked_at_machine": false,
+    "scheme": "variable-ranges",
+    "selector": "range selector",
+    "start_target_rpm": 750,
+    "ranges": [
+      {
+        "name": "LOW",
+        "min_rpm": 45,
+        "max_rpm": 255,
+        "mark": [
+          { "x": 16, "y": 7, "w": 10, "h": 10, "line": 2 },
+          { "x": 16, "y": 23, "w": 10, "h": 10, "line": 2 }
+        ]
+      },
+      {
+        "name": "INTERMEDIATE",
+        "min_rpm": 180,
+        "max_rpm": 1000,
+        "mark": [
+          { "x": 4, "y": 4, "w": 34, "h": 34, "line": 3 }
+        ]
+      },
+      {
+        "name": "HIGH",
+        "min_rpm": 360,
+        "max_rpm": 2000,
+        "mark": [
+          { "x": 19, "y": 6, "w": 4, "h": 12, "line": 0 },
+          { "x": 19, "y": 24, "w": 4, "h": 12, "line": 0 }
+        ]
+      }
+    ]
+  },
+  "chart": {
+    "source": "The chart plate on this lathe's quick-change gearbox, read from photographs. The two worn cells, B-E-8 and A-D-8, were confirmed by the owner at the lathe. A-D-8 is kept as the plate prints it (.00136) although the gearing works out to about .00138.",
+    "checked_at_machine": true,
+    "units": "inch",
+    "controls": [
+      { "name": "SLIDING GEAR LEVER", "positions": ["A", "B"] },
+      { "name": "GEAR SELECTOR", "positions": ["C", "D", "E"] },
+      { "name": "THREAD-FEED LEVER", "positions": ["1", "2", "3", "4", "5", "6", "7", "8", "9"] }
+    ],
+    "rows": [
+      {
+        "at": ["B", "C"],
+        "tpi": ["4", "4.5", "5", "5.5", "5.75", "6", "6.5", "6.75", "7"],
+        "feed": [".0374", ".0332", ".0299", ".0272", ".0260", ".0249", ".0230", ".0221", ".0213"]
+      },
+      {
+        "at": ["B", "D"],
+        "tpi": ["8", "9", "10", "11", "11.5", "12", "13", "13.5", "14"],
+        "feed": [".0187", ".0166", ".0149", ".0136", ".0130", ".0124", ".0115", ".0110", ".0106"]
+      },
+      {
+        "at": ["B", "E"],
+        "tpi": ["16", "18", "20", "22", "23", "24", "26", "27", "28"],
+        "feed": [".0093", ".0083", ".0074", ".0068", ".0065", ".0062", ".0057", ".0055", ".0053"]
+      },
+      {
+        "at": ["A", "C"],
+        "tpi": ["32", "36", "40", "44", "46", "48", "52", "54", "56"],
+        "feed": [".0046", ".0041", ".0037", ".0034", ".0032", ".0031", ".0028", ".0027", ".0026"]
+      },
+      {
+        "at": ["A", "D"],
+        "tpi": ["64", "72", "80", "88", "92", "96", "104", "108", "112"],
+        "feed": [".0023", ".0020", ".0018", ".0017", ".0016", ".0015", ".0014", ".00136", ".00134"]
+      },
+      {
+        "at": ["A", "E"],
+        "tpi": ["128", "144", "160", "176", "184", "192", "208", "216", "224"],
+        "feed": [".00117", ".00104", ".00093", ".00085", ".00081", ".00078", ".00072", ".00069", ".00067"]
+      }
+    ],
+    "start_at": ["A", "C", "1"],
+    "cross_feed": {
+      "ratio": [1, 2],
+      "label": "Cross feed is half"
+    },
+    "note": "Stop the spindle before moving any of these levers.",
+    "thread_note": "Use the half nut lever for threading."
+  }
+}

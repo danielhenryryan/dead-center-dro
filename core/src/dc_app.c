@@ -19,19 +19,19 @@ static void start_tach(dc_app_t *app, uint64_t now_us)
     dc_tach_init(&app->tach, &cfg, now_us);
 }
 
-void dc_app_init(dc_app_t *app, const dc_store_t *store, uint64_t now_us)
+void dc_app_init(dc_app_t *app, const dc_machine_t *machine, const dc_store_t *store, uint64_t now_us)
 {
     memset(app, 0, sizeof *app);
     app->store = store;
-    app->machine = dc_machine_clausing_1301();
-    dc_settings_defaults(&app->settings);
+    app->machine = machine ? machine : dc_machine_at(0);
+    dc_settings_defaults(&app->settings, app->machine);
     if (store && store->load) {
         uint8_t buf[DC_SETTINGS_MAX_BYTES];
         size_t n = store->load(store->ctx, buf, sizeof buf);
-        dc_settings_decode(&app->settings, buf, n); /* leaves defaults on any fault */
+        dc_settings_decode(&app->settings, app->machine, buf, n); /* leaves defaults on any fault */
     }
     app->phase = DC_PHASE_BOOT;
-    app->chart_index = 27; /* A-C-1, a common finishing feed */
+    app->chart_index = app->machine->chart.start;
     app->screen = (dc_screen_t)app->settings.last_screen;
     start_tach(app, now_us);
 }
@@ -41,7 +41,7 @@ void dc_app_save_now(dc_app_t *app)
     app->dirty = false;
     if (!app->store || !app->store->save) return;
     uint8_t buf[DC_SETTINGS_MAX_BYTES];
-    size_t n = dc_settings_encode(&app->settings, buf, sizeof buf);
+    size_t n = dc_settings_encode(&app->settings, app->machine, buf, sizeof buf);
     if (n) app->store->save(app->store->ctx, buf, n);
 }
 
@@ -81,9 +81,10 @@ dc_context_t dc_app_context(const dc_app_t *app)
     }
     if (app->edit == DC_EDIT_TARGET) return DC_CTX_EDIT_TARGET;
     if (app->edit == DC_EDIT_DIA) return DC_CTX_EDIT_DIA;
-    if (app->reading.health == DC_TACH_LOST) return DC_CTX_SPINDLE_LOST;
+    bool chart = dc_gear_count(app->machine) > 0;
+    if (app->reading.health == DC_TACH_LOST) return chart ? DC_CTX_SPINDLE_LOST : DC_CTX_SPINDLE_PLAIN_LOST;
     if (app->pickup_found) return DC_CTX_SPINDLE_FOUND;
-    return DC_CTX_SPINDLE;
+    return chart ? DC_CTX_SPINDLE : DC_CTX_SPINDLE_PLAIN;
 }
 
 static void show_screen(dc_app_t *app, dc_screen_t s, uint64_t now_us)
@@ -99,7 +100,7 @@ static void show_screen(dc_app_t *app, dc_screen_t s, uint64_t now_us)
 static void begin_pickup_step(dc_app_t *app)
 {
     app->setup_step = DC_SETUP_PICKUP;
-    app->pickup_expect = app->settings.pickup_ppr ? app->settings.pickup_ppr : DC_PICKUP_MAGNETS;
+    app->pickup_expect = app->settings.pickup_ppr ? app->settings.pickup_ppr : app->machine->pickup_magnets;
     app->pickup_seen = 0;
     app->pickup_last_us = 0;
 }
@@ -226,6 +227,13 @@ static void run_input(dc_app_t *app, dc_context_t ctx, dc_input_t in, int detent
         else if (in == DC_IN_PUSH && ctx == DC_CTX_SPINDLE_LOST) dc_tach_ack_lost(&app->tach, now_us);
         else begin_edit(app, DC_EDIT_TARGET, app->settings.target_rpm);
         break;
+    case DC_CTX_SPINDLE_PLAIN:
+    case DC_CTX_SPINDLE_PLAIN_LOST:
+        /* No feed chart on this machine, so MODE goes straight to System. */
+        if (in == DC_IN_MODE) show_screen(app, DC_SCREEN_SYSTEM, now_us);
+        else if (in == DC_IN_PUSH && ctx == DC_CTX_SPINDLE_PLAIN_LOST) dc_tach_ack_lost(&app->tach, now_us);
+        else begin_edit(app, DC_EDIT_TARGET, app->settings.target_rpm);
+        break;
     case DC_CTX_SPINDLE_FOUND:
         if (in == DC_IN_MODE) {
             app->pickup_found = false;
@@ -273,9 +281,10 @@ static void run_input(dc_app_t *app, dc_context_t ctx, dc_input_t in, int detent
         } else if (in == DC_IN_SET) {
             app->chart_threads = !app->chart_threads;
         } else {
-            /* One setting per detent, with no gears: the chart is only 54 long. */
+            /* One setting per detent, with no gears: a chart is short. */
+            int last = dc_gear_count(app->machine) - 1;
             int i = (int)app->chart_index + detents;
-            app->chart_index = (uint8_t)(i < 0 ? 0 : i >= DC_GEAR_COUNT ? DC_GEAR_COUNT - 1 : i);
+            app->chart_index = (uint8_t)(i < 0 ? 0 : i > last ? last : i);
         }
         break;
     case DC_CTX_SYSTEM:
@@ -320,13 +329,13 @@ void dc_app_input(dc_app_t *app, dc_input_t in, int detents, uint64_t now_us)
 /* Back to the state of a unit that has never been switched on. */
 static void factory_reset(dc_app_t *app, uint64_t now_us)
 {
-    dc_settings_defaults(&app->settings);
+    dc_settings_defaults(&app->settings, app->machine);
     dc_app_save_now(app);
     app->wipe_wifi = true;
     app->screen = DC_SCREEN_SPINDLE;
     app->edit = DC_EDIT_NONE;
     app->chart_threads = false;
-    app->chart_index = 27;
+    app->chart_index = app->machine->chart.start;
     app->system_choice = 0;
     app->pickup_found = false;
     app->pickup_dismissed = false;

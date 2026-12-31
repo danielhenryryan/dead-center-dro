@@ -6,6 +6,8 @@
  *   dead-center-sim --shots DIR     no window: play a script and save pictures
  *   dead-center-sim --fresh         forget saved settings first (runs setup again)
  *   dead-center-sim --hold-reset    start with MODE and MUTE held, as for a full reset
+ *   dead-center-sim --machine ID    run as another machine from machines/ (see --machines)
+ *   dead-center-sim --machines      list the machines built in
  */
 #define _POSIX_C_SOURCE 200809L
 
@@ -17,9 +19,12 @@
 #include <string.h>
 #include <time.h>
 
-#define MAGNETS 8
+#ifndef DC_MACHINE
+#define DC_MACHINE "clausing-1301" /* the machine this build is for; set with -DDC_MACHINE=id */
+#endif
 
 static dc_app_t app;
+static const dc_machine_t *machine;
 static uint64_t clock_us = 1000000; /* the one clock everything runs on */
 
 static uint64_t now_us(void) { return clock_us; }
@@ -84,7 +89,7 @@ static void lathe_run(uint32_t ms)
     while (lathe.next_pulse <= clock_us) {
         bool missed = lathe.cut || lathe.presence == DC_PRESENT_NO || (lathe.flaky && dice() % 12 == 0);
         if (!missed) dc_app_pulse(&app, lathe.next_pulse);
-        lathe.next_pulse += (uint64_t)(60e6 / (lathe.rpm * MAGNETS));
+        lathe.next_pulse += (uint64_t)(60e6 / (lathe.rpm * machine->pickup_magnets));
     }
 }
 
@@ -169,7 +174,7 @@ static void magnets(int count)
 
 static void start_app(void)
 {
-    dc_app_init(&app, &store, clock_us);
+    dc_app_init(&app, machine, &store, clock_us);
     dc_app_keys_held(&app, clock_us < reset_keys_until ? DC_RESET_KEYS : 0, clock_us);
     dc_ui_init(&app, now_us);
 }
@@ -191,16 +196,24 @@ static int play_script(void)
     press(DC_IN_PUSH); shot("setup-wifi");
     press(DC_IN_PUSH); shot("setup-wifi-phone");
     dc_app_wifi_result(&app, true); dc_ui_set_wifi(true);
-    run(100); magnets(3); shot("setup-pickup");
-    magnets(5); shot("setup-pickup-working");
+    /* Part of a turn by hand, then the rest of it. */
+    int collar = machine->pickup_magnets, part = collar > 3 ? 3 : collar - 1;
+    run(100); magnets(part); shot("setup-pickup");
+    magnets(collar - part); shot("setup-pickup-working");
     press(DC_IN_PUSH); shot("setup-done");
     press(DC_IN_PUSH); run(1800); shot("spindle-stopped");
 
-    lathe.want = 570; run(4000); shot("spindle-below-target");
-    lathe.want = 750; run(3000); shot("spindle-on-target");
-    lathe.want = 905; run(3000); shot("spindle-above-target");
-    lathe.want = 1480; run(3000); shot("spindle-change-range");
-    lathe.want = 750; run(3000);
+    /* Speeds are worked out from the machine's own starting target, so the
+     * same script suits any machine: under it, on it, over it, then far enough
+     * over that the range in use can't reach the target. */
+    double target = app.settings.target_rpm;
+    int range = dc_app_range(&app);
+    double wrong = range >= 0 ? machine->range[range].max_rpm * 37.0 / 25.0 : target * 2.0;
+    lathe.want = target * 19.0 / 25.0; run(4000); shot("spindle-below-target");
+    lathe.want = target; run(3000); shot("spindle-on-target");
+    lathe.want = target * 181.0 / 150.0; run(3000); shot("spindle-above-target");
+    lathe.want = wrong; run(3000); shot("spindle-change-range");
+    lathe.want = target; run(3000);
     lathe.flaky = true; run(6000); shot("spindle-weak-signal");
     lathe.flaky = false; run(11000);
     lathe.cut = true; run(300); shot("spindle-signal-lost");
@@ -213,9 +226,11 @@ static int play_script(void)
     press(DC_IN_MODE);
     press(DC_IN_MUTE); shot("spindle-muted");
     press(DC_IN_MUTE);
-    press(DC_IN_MODE); shot("feed-chart");
-    turn(-14); press(DC_IN_SET); shot("thread-chart");
-    press(DC_IN_SET);
+    if (dc_gear_count(machine)) {
+        press(DC_IN_MODE); shot("feed-chart");
+        turn(-14); press(DC_IN_SET); shot("thread-chart");
+        press(DC_IN_SET);
+    }
     press(DC_IN_MODE); shot("system");
 
     /* A unit whose pickup was skipped during setup, then plugged in later. */
@@ -245,6 +260,12 @@ static int play_script(void)
 #if LV_USE_SDL
 static bool quit;
 
+/* A running speed a little under the machine's starting target. */
+static double run_speed(void)
+{
+    return machine->start_target_rpm * 19.0 / 25.0;
+}
+
 static void on_key(lv_event_t *e)
 {
     uint32_t key = lv_event_get_key(e);
@@ -257,9 +278,9 @@ static void on_key(lv_event_t *e)
     case LV_KEY_RIGHT: dc_app_input(&app, DC_IN_TURN, 1, clock_us); break;
     case LV_KEY_ENTER:
     case ' ': dc_app_input(&app, DC_IN_PUSH, 0, clock_us); break;
-    case LV_KEY_UP:   lathe.want = lathe.want + 50 > 2000 ? 2000 : lathe.want + 50; break;
+    case LV_KEY_UP:   lathe.want = lathe.want + 50 > machine->max_rpm ? machine->max_rpm : lathe.want + 50; break;
     case LV_KEY_DOWN: lathe.want = lathe.want - 50 < 0 ? 0 : lathe.want - 50; break;
-    case 'g': lathe.want = 570; break;
+    case 'g': lathe.want = run_speed(); break;
     case 's': lathe.want = 0; break;
     case 'm': dc_app_pulse(&app, clock_us); break; /* one magnet passes, as when turning the chuck by hand */
     case 'x': lathe.cut = !lathe.cut; break;
@@ -273,6 +294,7 @@ static void on_key(lv_event_t *e)
 
 static int open_window(void)
 {
+    char help[640];
     lv_sdl_window_create(DC_SCREEN_W, DC_SCREEN_H);
     lv_sdl_mouse_create();
     lv_indev_t *keys = lv_sdl_keyboard_create();
@@ -285,12 +307,15 @@ static int open_window(void)
     lv_obj_add_event_cb(sink, on_key, LV_EVENT_KEY, NULL);
     start_app();
 
-    puts("Dead Center simulator\n"
-         "  Controls   1 MODE   2 MATL   3 SET   4 MUTE   Left/Right turn the knob   Enter push it\n"
-         "             (or click the bottom row of the screen)\n"
-         "  Lathe      g run at 570   Up/Down faster or slower   s stop   m one magnet by hand\n"
-         "  Faults     f missed pulses on/off   x cut the signal on/off   u unplug/plug the pickup\n"
-         "  Other      w phone finished Wi-Fi setup   q quit");
+    snprintf(help, sizeof help,
+             "Dead Center simulator: %s\n"
+             "  Controls   1 MODE   2 MATL   3 SET   4 MUTE   Left/Right turn the knob   Enter push it\n"
+             "             (or click the bottom row of the screen)\n"
+             "  Machine    g run at %.0f   Up/Down faster or slower   s stop   m one magnet by hand\n"
+             "  Faults     f missed pulses on/off   x cut the signal on/off   u unplug/plug the pickup\n"
+             "  Other      w phone finished Wi-Fi setup   q quit",
+             machine->name, run_speed());
+    puts(help);
 
     struct timespec last, t;
     clock_gettime(CLOCK_MONOTONIC, &last);
@@ -311,14 +336,27 @@ static int open_window(void)
 
 int main(int argc, char **argv)
 {
+    const char *machine_id = DC_MACHINE;
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--shots") == 0 && i + 1 < argc) shot_dir = argv[++i];
         else if (strcmp(argv[i], "--fresh") == 0) remove(settings_path);
         else if (strcmp(argv[i], "--hold-reset") == 0) reset_keys_until = clock_us + 7000000;
-        else {
-            fprintf(stderr, "usage: %s [--fresh] [--hold-reset] [--shots DIR]\n", argv[0]);
+        else if (strcmp(argv[i], "--machine") == 0 && i + 1 < argc) machine_id = argv[++i];
+        else if (strcmp(argv[i], "--machines") == 0) {
+            for (unsigned k = 0; k < dc_machine_count(); k++) {
+                const dc_machine_t *m = dc_machine_at(k);
+                printf("%-18s %s%s\n", m->id, m->name, m->example ? "  (made-up example)" : "");
+            }
+            return 0;
+        } else {
+            fprintf(stderr, "usage: %s [--fresh] [--hold-reset] [--machine ID] [--machines] [--shots DIR]\n", argv[0]);
             return 2;
         }
+    }
+    machine = dc_machine_find(machine_id);
+    if (!machine) {
+        fprintf(stderr, "There is no machine called %s. Run with --machines to see the list.\n", machine_id);
+        return 2;
     }
     lv_init();
     lv_tick_set_cb(now_ms);

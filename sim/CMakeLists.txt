@@ -29,6 +29,7 @@ file(GLOB DC_UI_SOURCES CONFIGURE_DEPENDS
 
 add_executable(dead-center-sim main.c ${DC_UI_SOURCES})
 target_include_directories(dead-center-sim PRIVATE "${CMAKE_SOURCE_DIR}/ui")
+target_compile_definitions(dead-center-sim PRIVATE DC_MACHINE="${DC_MACHINE}")
 target_link_libraries(dead-center-sim PRIVATE dc_core lvgl m)
 set_source_files_properties(main.c PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Werror")
 

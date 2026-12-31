@@ -3,7 +3,8 @@
 ## 0.1: foundation (this version)
 
 Core logic with tests, the simulator, the spindle screen, first-time setup,
-and the security checks.
+and the security checks. Machine profiles: the Clausing 1301 is a data file,
+and other machines can be added the same way.
 
 ## 0.2: on the board
 
@@ -31,3 +32,17 @@ and the security checks.
 - Idle dimming.
 - The full start-up animation.
 - Axis scales: combined and axes screens, per-socket setup.
+
+## More machines
+
+Profiles today cover variable-speed machines with one to four ranges and an
+optional inch feed and thread chart. Next, in the order they are likely to be
+needed:
+
+- **Fixed speed steps** (belt positions, geared heads): name the nearest
+  speed the machine has and the lever or belt position for it.
+- **Mill feeds:** table feed in inches per minute and chip load per tooth.
+- **Metric** charts and readouts.
+- **More letters in the large type**, for levers lettered past E.
+- **Choosing the machine in first-time setup**, so one firmware serves every
+  machine.

@@ -1,0 +1,66 @@
+{
+  "$schema": "./machine.schema.json",
+  "schema": 1,
+  "id": "example-lathe",
+  "name": "Example lathe",
+  "kind": "lathe",
+  "example": true,
+  "words": {
+    "machine": "lathe",
+    "hand_turn": "chuck",
+    "work": "work"
+  },
+  "pickup": {
+    "magnets": 8
+  },
+  "speeds": {
+    "source": "Made up. This file only shows how a profile is written; no real lathe has these numbers.",
+    "checked_at_machine": false,
+    "scheme": "variable-ranges",
+    "selector": "back gear lever",
+    "start_target_rpm": 500,
+    "ranges": [
+      {
+        "name": "BACK GEAR",
+        "min_rpm": 60,
+        "max_rpm": 600
+      },
+      {
+        "name": "DIRECT",
+        "min_rpm": 400,
+        "max_rpm": 2400,
+        "mark": [
+          { "x": 6, "y": 17, "w": 30, "h": 8, "line": 0 }
+        ]
+      }
+    ]
+  },
+  "chart": {
+    "source": "Made up. The blank last cell shows how to enter a position the plate leaves empty.",
+    "checked_at_machine": false,
+    "units": "inch",
+    "controls": [
+      { "name": "LEVER", "positions": ["A", "B", "C"] },
+      { "name": "KNOB", "positions": ["1", "2", "3", "4"] }
+    ],
+    "rows": [
+      {
+        "at": ["A"],
+        "tpi": ["8", "10", "12", "14"],
+        "feed": [".0200", ".0160", ".0133", ".0114"]
+      },
+      {
+        "at": ["B"],
+        "tpi": ["16", "20", "24", "28"],
+        "feed": [".0100", ".0080", ".0067", ".0057"]
+      },
+      {
+        "at": ["C"],
+        "tpi": ["32", "40", "48", null],
+        "feed": [".0050", ".0040", ".0033", null]
+      }
+    ],
+    "start_at": ["B", "1"],
+    "note": "Stop the spindle before moving the lever."
+  }
+}

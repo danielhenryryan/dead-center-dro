@@ -84,6 +84,10 @@ soldering any socket.
   signal picks up noise over the cable.
 - One pulse per magnet, eight per turn. At 2,000 RPM that is 267 pulses a
   second, 3.75 ms apart.
+- The number of magnets on the standard collar is part of the machine's
+  profile (`pickup.magnets` in `machines/clausing-1301.json`: 8). A profile is
+  refused if its magnets would pass less than 1.5 ms apart at the machine's
+  top speed, since pulses closer than 1 ms are treated as noise.
 
 ### Presence wire
 

@@ -3,12 +3,17 @@
 ## Three layers
 
 ```
+ machines/*.json  (one profile per machine)
+        |  tools/machines.py build
+        v
  pickup pulses, buttons, knob, touch, clock          flash storage
                   |                                        |
             +-----v----------------------------------------v-----+
             |  core/      dc_app: all behavior, no hardware      |
+            |   dc_machine   the machine's profile, as a table   |
             |   dc_tach      speed and signal health             |
-            |   dc_spindle   surface speed, target, ranges       |
+            |   dc_spindle   surface speed, target, range choice |
+            |   dc_gearbox   feed and thread chart lookups       |
             |   dc_controls  what each control does, and where   |
             |   dc_settings  what is remembered                  |
             +-----+----------------------------------------------+
@@ -28,7 +33,54 @@ the tests feed in pulse trains and button presses and check what comes out.
 A touch is turned into the same input a button would send.
 
 `sim/` and `firmware/` are thin: they supply a display, a clock, storage, and
-the pulses and button presses.
+the pulses and button presses. They also say which machine the unit is for.
+
+## Machine profiles
+
+Nothing about a particular machine is written into `core/` or `ui/`. A machine
+is one file in `machines/`, laid out as `machines/machine.schema.json`
+describes:
+
+| In the profile | Used for |
+|---|---|
+| Name | Start-up screen, System screen |
+| Words: machine, what to turn by hand, what the diameter belongs to | Setup instructions, pickup prompts, the diameter tile |
+| Magnets on the standard collar | Where the pickup check starts |
+| Speed ranges: name, span, and the mark beside each on the machine | Range advice, the target's limits, the Speed Range tile |
+| What the manual calls the range control | "Stop the spindle, then turn the ... to ..." |
+| Starting target speed | A new unit's target |
+| Chart: lever names and positions, every thread and feed as printed, where it opens, cross feed, notes | The Feeds & Threads screen |
+
+`tools/machines.py build` checks every profile and writes them out as one
+constant table, `core/src/dc_machines_data.c`. That file is generated and
+committed; it is never edited by hand, and a test fails if it does not match
+the profiles. `dc_machine.h` gives the table's layout and the functions to
+find a machine by id. `dc_app_init` is handed the machine, and everything else
+reaches it through `app->machine`.
+
+Why a built table and not a file read on the device: there is nothing to parse
+at run time, so nothing can be malformed there, and the profile checks happen
+once, on a desk, with messages a person can act on.
+
+The split between data and screen is by ownership. **Names and numbers belong
+to the machine** and come from its profile: range names, lever names, the
+manual's notes. **Sentences belong to the screen**: "Target is 750 RPM. Use
+the ... range." is written once in `ui/`, so every machine gets the same plain
+wording with its own names dropped in.
+
+Two things vary by machine beyond names:
+
+- **A machine may have no chart.** Then there is no Feeds & Threads screen:
+  MODE goes from the spindle screen straight to System and the "Feed chart"
+  key is blank. That is a separate row in the controls table
+  (`DC_CTX_SPINDLE_PLAIN`), so the prompts still match exactly what the
+  controls do.
+- **Range marks** are drawn from the profile: each is up to four rectangles on
+  a 42 by 42 grid. A machine whose selector is marked with words has none, and
+  the range name moves left to take the space.
+
+What a profile cannot describe yet is listed in [MACHINES.md](MACHINES.md):
+fixed speed steps, metric charts, mill table feeds.
 
 ## Dropout detection
 
@@ -89,7 +141,8 @@ its control. If the housing changes, change the six numbers at the top of
 
 ## Speed ranges
 
-From the Clausing 1300 series manual. The headstock has three ranges, chosen
+The ranges are the machine's own, from its profile. For the Clausing 1301 they
+are from the Clausing 1300 series manual. The headstock has three ranges, chosen
 with the speed range selector, and within each the speed is varied
 hydraulically with the variable speed control:
 
@@ -107,7 +160,10 @@ and "decrease speed" appear only while the spindle is turning.
 
 The unit cannot sense which range is engaged. It can tell when the range is
 wrong, though: if the spindle is turning more than 5 % outside the span of the
-range the target needs, the lathe must be in another one.
+range the target needs, the machine must be in another one.
+
+Both rules are applied to every machine as they stand. A profile cannot yet
+say that its range control may be moved while running.
 
 ## Reset and calibration
 
@@ -132,7 +188,8 @@ Axis scales will each get the same: their own calibration and their own reset.
 
 ## Gearbox chart
 
-`dc_gearbox` holds the chart from the plate on the quick-change gearbox: six
+The chart is part of the machine's profile; `dc_gearbox` looks things up in
+it. The Clausing 1301's is from the plate on its quick-change gearbox: six
 rows (B-C, B-D, B-E, A-C, A-D, A-E, the sliding gear lever and gear selector)
 by nine positions of the thread-feed lever. Each of the 54 settings gives one
 thread pitch (4 to 224 per inch) and one feed (.0374 down to .00067 in per
@@ -146,7 +203,8 @@ plate prints .00136 at A-D-8 where the gearing gives about .00138, and the
 plate's figure is kept.
 
 The Feeds & Threads screen steps through the chart with the knob and shows the
-three lever positions for the setting on screen. The same lookup will give the
+lever positions for the setting on screen: three levers on the Clausing, and
+however many the profile lists (one to three) on another machine. The same lookup will give the
 levers for a feed chosen by the speeds and feeds library.
 
 ## Knob feel
@@ -172,9 +230,11 @@ were chosen without the real knob in hand and should be tuned on it.
 
 ## Settings
 
-Stored as a 20-byte record: a marker, a format number, the values, and a
-checksum. A record that fails any check is rejected whole and the defaults are
-used, which sends the unit back through setup. Changes are written one second
+Stored as a 24-byte record: a marker, a format number, the machine's key, the
+values, and a checksum. A record that fails any check is rejected whole and
+the defaults are used, which sends the unit back through setup. That includes
+a record kept for a different machine, and a target speed outside this
+machine's limits. Changes are written one second
 after the last one, so spinning the knob does not wear the flash.
 
 Wi-Fi credentials are not part of this record. They will be kept by the

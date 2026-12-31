@@ -2,6 +2,8 @@
 #ifndef DC_SPINDLE_H
 #define DC_SPINDLE_H
 
+#include "dc/dc_machine.h"
+
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -29,26 +31,8 @@ dc_target_state_t dc_target_state(dc_target_state_t previous, uint32_t rpm_x10, 
  * new number, which stops the last digit flickering between two values. */
 uint32_t dc_display_rpm(uint32_t shown_rpm, uint32_t rpm_x10);
 
-typedef struct {
-    const char *name;
-    uint16_t min_rpm, max_rpm;
-} dc_range_t;
-
-typedef struct {
-    const char *name;
-    uint16_t min_rpm, max_rpm; /* whole machine */
-    uint8_t range_count;
-    dc_range_t range[4];
-} dc_machine_t;
-
-/* Clausing 1300 series. The three ranges, their names and their spans are as
- * given in the Clausing operating manual ("Controls and Operation: Speed Range
- * Selector"): Low gear drive, Intermediate gear drive and High direct drive.
- * The range index (0, 1, 2) also picks the selector symbol the screen draws. */
-const dc_machine_t *dc_machine_clausing_1301(void);
-
 /* True when the spindle is turning at a speed the wanted range cannot give, so
- * the lathe must be in a different range. A little slack is allowed at each
+ * the machine must be in a different range. A little slack is allowed at each
  * end, since the real limits vary from the nameplate figures. */
 bool dc_range_excludes(const dc_range_t *r, uint32_t rpm_x10);
 

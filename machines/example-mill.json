@@ -1,0 +1,35 @@
+{
+  "$schema": "./machine.schema.json",
+  "schema": 1,
+  "id": "example-mill",
+  "name": "Example mill",
+  "kind": "mill",
+  "example": true,
+  "words": {
+    "machine": "mill",
+    "hand_turn": "spindle",
+    "work": "cutter"
+  },
+  "pickup": {
+    "magnets": 4
+  },
+  "speeds": {
+    "source": "Made up. This file shows a machine with no feed chart; no real mill has these numbers.",
+    "checked_at_machine": false,
+    "scheme": "variable-ranges",
+    "selector": "speed range lever",
+    "start_target_rpm": 900,
+    "ranges": [
+      {
+        "name": "LOW",
+        "min_rpm": 60,
+        "max_rpm": 500
+      },
+      {
+        "name": "HIGH",
+        "min_rpm": 500,
+        "max_rpm": 4200
+      }
+    ]
+  }
+}

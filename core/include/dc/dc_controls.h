@@ -41,6 +41,8 @@ typedef enum {
     DC_CTX_SPINDLE,
     DC_CTX_SPINDLE_LOST,        /* signal-lost message is showing */
     DC_CTX_SPINDLE_FOUND,       /* an unconfigured pickup has started pulsing */
+    DC_CTX_SPINDLE_PLAIN,       /* the spindle screen on a machine with no feed chart */
+    DC_CTX_SPINDLE_PLAIN_LOST,
     DC_CTX_EDIT_TARGET,
     DC_CTX_EDIT_DIA,
     DC_CTX_FEEDS,   /* gearbox chart, showing feeds   */

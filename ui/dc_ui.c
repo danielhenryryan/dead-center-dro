@@ -60,6 +60,13 @@ void dc_ui_number(char *buf, size_t cap, uint32_t value)
     else snprintf(buf, cap, "%u", (unsigned)value);
 }
 
+void dc_ui_upper(char *buf, size_t cap, const char *text)
+{
+    size_t i = 0;
+    for (; cap && i + 1 < cap && text[i]; i++) buf[i] = (char)(text[i] >= 'a' && text[i] <= 'z' ? text[i] - 32 : text[i]);
+    if (cap) buf[i] = 0;
+}
+
 void dc_ui_send(dc_input_t in, int detents)
 {
     dc_app_input(dc_ui_app, in, detents, now_cb ? now_cb() : 0);
@@ -256,7 +263,9 @@ static void build_boot(lv_obj_t *scr)
     lv_obj_fade_in(logo, 500, 150);
     lv_obj_t *line = dc_ui_box(scr, 232, 372, 560, 2, DC_COL_DIVIDER);
     lv_obj_fade_in(line, 400, 500);
-    lv_obj_t *sub = dc_ui_label(scr, &dc_font_22, DC_COL_TEXT_2, "CLAUSING 1301  \xC2\xB7  VERSION " DC_VERSION);
+    char text[64];
+    snprintf(text, sizeof text, "%s  \xC2\xB7  VERSION " DC_VERSION, dc_ui_app->machine->title);
+    lv_obj_t *sub = dc_ui_label(scr, &dc_font_22, DC_COL_TEXT_2, text);
     lv_obj_set_style_text_letter_space(sub, 3, 0);
     lv_obj_align(sub, LV_ALIGN_CENTER, 0, 100);
     lv_obj_fade_in(sub, 400, 700);
@@ -364,11 +373,17 @@ static void update_reset(void)
 
 /* ---- the gearbox chart ---------------------------------------------------- */
 
-static lv_obj_t *chart_caption, *chart_value, *chart_unit, *chart_sub, *chart_lever[3], *chart_place;
+#define CHART_LEFT 48
+#define CHART_GAP  14
+
+static lv_obj_t *chart_caption, *chart_value, *chart_unit, *chart_sub, *chart_lever[DC_CHART_CONTROLS_MAX], *chart_place;
 
 static void build_feeds(lv_obj_t *scr)
 {
-    static const char *const names[3] = { "SLIDING GEAR LEVER", "GEAR SELECTOR", "THREAD-FEED LEVER" };
+    /* The levers, their names and the notes are the machine's own. */
+    const dc_chart_t *chart = &dc_ui_app->machine->chart;
+    int controls = chart->control_count;
+    if (controls < 1) return;
     chart_caption = dc_ui_label(scr, &dc_font_28, DC_COL_TEXT_2, "");
     lv_obj_set_style_text_letter_space(chart_caption, 2, 0);
     lv_obj_set_pos(chart_caption, 48, DC_BODY_Y + 18);
@@ -380,21 +395,23 @@ static void build_feeds(lv_obj_t *scr)
     chart_place = dc_ui_label(scr, &dc_font_22, DC_COL_TEXT_2, "");
     lv_obj_align(chart_place, LV_ALIGN_TOP_RIGHT, -48, DC_BODY_Y + 22);
 
-    /* The three controls, left to right as the manual lists them. */
-    for (int i = 0; i < 3; i++) {
-        lv_obj_t *box = dc_ui_box(scr, 48 + i * 314, DC_BODY_Y + 190, 300, 196, DC_COL_SURFACE);
+    /* The controls, left to right as the manual lists them, sharing the row. */
+    int width = (DC_SCREEN_W - 2 * CHART_LEFT - (controls - 1) * CHART_GAP) / controls;
+    for (int i = 0; i < controls; i++) {
+        lv_obj_t *box = dc_ui_box(scr, CHART_LEFT + i * (width + CHART_GAP), DC_BODY_Y + 190, width, 196, DC_COL_SURFACE);
         lv_obj_set_style_radius(box, 8, 0);
         lv_obj_set_style_border_width(box, 1, 0);
         lv_obj_set_style_border_color(box, lv_color_hex(DC_COL_DIVIDER), 0);
-        lv_obj_t *n = dc_ui_label(box, &dc_font_22, DC_COL_TEXT_2, names[i]);
+        lv_obj_t *n = dc_ui_label(box, &dc_font_22, DC_COL_TEXT_2, chart->control[i]);
         lv_obj_set_style_text_letter_space(n, 2, 0);
         lv_obj_align(n, LV_ALIGN_TOP_MID, 0, 14);
         chart_lever[i] = dc_ui_label(box, &dc_font_110, DC_COL_ORANGE, "");
         lv_obj_align(chart_lever[i], LV_ALIGN_CENTER, 0, 16);
     }
-    lv_obj_t *note = dc_ui_label(scr, &dc_font_28, DC_COL_TEXT,
-                                 "Stop the spindle before moving any of these levers.");
-    lv_obj_set_pos(note, 48, DC_BODY_Y + 408);
+    if (chart->note) {
+        lv_obj_t *note = dc_ui_label(scr, &dc_font_28, DC_COL_TEXT, chart->note);
+        lv_obj_set_pos(note, 48, DC_BODY_Y + 408);
+    }
     lv_obj_t *hint = dc_ui_label(scr, &dc_font_22, DC_COL_TEXT_2, "Turn the knob to go through the chart.");
     lv_obj_set_pos(hint, 48, DC_BODY_Y + 446);
 }
@@ -402,35 +419,36 @@ static void build_feeds(lv_obj_t *scr)
 static void update_feeds(void)
 {
     const dc_app_t *app = dc_ui_app;
-    dc_gear_t g = dc_gear(app->chart_index);
-    char buf[64], one[2] = { 0, 0 };
+    const dc_chart_t *chart = &app->machine->chart;
+    const dc_gear_t *g = dc_gear(app->machine, app->chart_index);
+    char buf[64];
+    if (!g) return;
 
     dc_ui_text(chart_caption, app->chart_threads ? "THREADS PER INCH" : "FEED PER REVOLUTION");
-    dc_ui_text(chart_value, app->chart_threads ? g.tpi : g.feed);
+    dc_ui_text(chart_value, app->chart_threads ? g->tpi : g->feed);
     dc_ui_text(chart_unit, app->chart_threads ? "TPI" : "in/rev");
     lv_obj_update_layout(chart_value);
     lv_obj_align_to(chart_unit, chart_value, LV_ALIGN_OUT_RIGHT_BOTTOM, 14, -14);
     if (app->chart_threads) {
-        dc_ui_text(chart_sub, "Use the half nut lever for threading.");
-    } else {
-        /* Cross feed is half the longitudinal feed, as the chart plate says. */
-        uint32_t half = dc_gear_cross_feed_millionths(app->chart_index);
-        if (half % 100 == 0) snprintf(buf, sizeof buf, "Cross feed is half: .%04u in/rev", (unsigned)(half / 100));
-        else snprintf(buf, sizeof buf, "Cross feed is half: .%05u in/rev", (unsigned)((half + 5) / 10));
+        dc_ui_text(chart_sub, chart->thread_note ? chart->thread_note : "");
+    } else if (chart->cross_den) {
+        /* Where the chart plate states the cross feed as a share of the feed. */
+        uint32_t cross = dc_gear_cross_feed_millionths(app->machine, app->chart_index);
+        if (cross % 100 == 0) snprintf(buf, sizeof buf, "%s: .%04u in/rev", chart->cross_label, (unsigned)(cross / 100));
+        else snprintf(buf, sizeof buf, "%s: .%05u in/rev", chart->cross_label, (unsigned)((cross + 5) / 10));
         dc_ui_text(chart_sub, buf);
+    } else {
+        dc_ui_text(chart_sub, "");
     }
     lv_obj_align(chart_sub, LV_ALIGN_TOP_RIGHT, -48, DC_BODY_Y + 110);
-    snprintf(buf, sizeof buf, "Setting %u of %u", (unsigned)app->chart_index + 1, (unsigned)DC_GEAR_COUNT);
+    snprintf(buf, sizeof buf, "Setting %u of %u", (unsigned)app->chart_index + 1, (unsigned)dc_gear_count(app->machine));
     dc_ui_text(chart_place, buf);
     lv_obj_align(chart_place, LV_ALIGN_TOP_RIGHT, -48, DC_BODY_Y + 22);
 
-    one[0] = g.sliding_gear;
-    dc_ui_text(chart_lever[0], one);
-    one[0] = g.gear_selector;
-    dc_ui_text(chart_lever[1], one);
-    one[0] = (char)('0' + g.lever);
-    dc_ui_text(chart_lever[2], one);
-    for (int i = 0; i < 3; i++) lv_obj_align(chart_lever[i], LV_ALIGN_CENTER, 0, 16);
+    for (int i = 0; i < chart->control_count; i++) {
+        dc_ui_text(chart_lever[i], g->at[i]);
+        lv_obj_align(chart_lever[i], LV_ALIGN_CENTER, 0, 16);
+    }
 }
 
 /* ---- screen manager ---------------------------------------------------- */

@@ -42,15 +42,6 @@ uint32_t dc_display_rpm(uint32_t shown_rpm, uint32_t rpm_x10)
     return (rpm_x10 + 5) / 10;
 }
 
-const dc_machine_t *dc_machine_clausing_1301(void)
-{
-    static const dc_machine_t m = {
-        "Clausing 1301", 45, 2000, 3,
-        { { "LOW", 45, 255 }, { "INTERMEDIATE", 180, 1000 }, { "HIGH", 360, 2000 }, { 0, 0, 0 } }
-    };
-    return &m;
-}
-
 bool dc_range_excludes(const dc_range_t *r, uint32_t rpm_x10)
 {
     if (!r || rpm_x10 == 0) return false;

@@ -10,6 +10,7 @@ Read these before changing anything:
 - `docs/REQUIREMENTS.md`: what it must do, and what is done.
 - `docs/ARCHITECTURE.md`: how it is put together and why.
 - `docs/HARDWARE.md`: every wire, pin and connector.
+- `docs/MACHINES.md`: machine profiles, and how a machine is added.
 - `docs/ROADMAP.md`: what comes next.
 - `docs/ui-design.md`: colors, type, timing and screen designs.
 
@@ -35,6 +36,8 @@ as the change, not later:
 | Any wire, pin, connector, part or housing dimension | `docs/HARDWARE.md` |
 | A requirement is met, added or dropped | `docs/REQUIREMENTS.md` |
 | Structure, a design decision, or how a mechanism works | `docs/ARCHITECTURE.md` |
+| A machine's speeds, marks, lever names, chart or wording | `machines/<id>.json`, then `tools/machines.py build` |
+| What a profile can hold (a new field or limit) | `machines/machine.schema.json`, `tools/machines.py`, `core/include/dc/dc_machine.h`, `docs/MACHINES.md` |
 | A milestone is reached or re-planned | `docs/ROADMAP.md` |
 | A screen changes | `tools/screenshots.sh`, and commit `docs/screens` |
 | Build steps, rules or conventions | this file and `README.md` |
@@ -51,6 +54,18 @@ as the change, not later:
   input handling both come from it. Never give a control a function without a
   label there, or a label without a function. The one deliberate exception is
   the hidden full reset (MODE and MUTE held at power-on).
+- **Nothing about one machine goes in `core/` or `ui/`.** A machine's name,
+  ranges, selector marks, lever names, chart values and the manual's notes
+  live in its profile in `machines/`. Sentences stay in `ui/` and take the
+  machine's names as arguments. If a new machine needs something the profile
+  cannot say, extend the schema; do not special-case the machine in code.
+- **`core/src/dc_machines_data.c` is generated.** Never edit it. Change the
+  profile and run `tools/machines.py build`, and commit both.
+- **Text from a profile is data, never a format string.** Pass it as an
+  argument to a literal format.
+- **The Clausing's screens must not change by accident.** After touching
+  `ui/` or a profile, `tools/screenshots.sh` should leave `docs/screens`
+  unchanged unless a change was intended.
 - **Never show a guess as a measurement.** With no trustworthy pulse signal the
   screen shows dashes, never zero, and never "stopped".
 - **Live digits are never animated**, and their positions never shift.
@@ -59,9 +74,13 @@ as the change, not later:
 - **Words on screen**: plain shop language, American English, one instruction
   per sentence, and each fault says what to check. No state may rely on color
   alone.
-- The three speed ranges are from the Clausing manual. Cutting speeds, feeds
-  and gearbox lever settings are not: treat any such number as a placeholder
-  until it is checked against the lathe's own chart, and say so.
+- The Clausing's three speed ranges are from its manual, and its feed and
+  thread chart is copied from the plate on the lathe. Cutting speeds for
+  materials are not from either: treat any such number as a placeholder until
+  it is checked, and say so.
+- Every profile says where its numbers came from (`source`) and whether they
+  were checked at the machine. Never write a chart value that was calculated
+  or guessed, and never mark a profile checked on someone's say-so alone.
 
 ## Build and test
 
@@ -75,8 +94,12 @@ cmake -S . -B build -G Ninja && cmake --build build
 ./build/sim/dead-center-sim --fresh          # window
 ./build/sim/dead-center-sim --shots shots    # no window: saves every screen
 
+tools/machines.py check    # after editing anything in machines/
+tools/machines.py build    # then rebuild the table, and commit it
 tools/screenshots.sh       # refresh docs/screens after a screen changes
 tools/security_check.sh    # before every push
+
+./build/sim/dead-center-sim --machine example-mill --shots shots-mill   # any machine
 ```
 
 `core/` is compiled with `-Wall -Wextra -Wconversion -Werror` and more. It must
@@ -104,6 +127,7 @@ positively stopped.
 
 ## What is and is not proven
 
-- Proven in the simulator and tests: the logic in `core/` and the screens so far.
+- Proven in the simulator and tests: the logic in `core/` and the screens so far,
+  for the Clausing 1301 and for the two made-up example machines.
 - Not proven: anything on the display board or the lathe. `firmware/` is not
   started. Say plainly what was and was not tested when reporting work.

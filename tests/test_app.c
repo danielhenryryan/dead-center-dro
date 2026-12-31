@@ -28,12 +28,13 @@ static bool disk_save(void *ctx, const uint8_t *buf, size_t len)
 
 static const dc_store_t store = { NULL, disk_load, disk_save };
 static dc_app_t app;
+static const dc_machine_t *machine; /* the machine the unit under test is built for */
 static uint64_t now;
 
 static void power_on(void)
 {
     now += 1000000;
-    dc_app_init(&app, &store, now);
+    dc_app_init(&app, machine, &store, now);
 }
 
 static void press(dc_input_t in)
@@ -71,7 +72,7 @@ static void walk_setup(bool with_pickup)
     turn(1);           /* "skip for now" */
     press(DC_IN_PUSH); /* -> pickup */
     if (with_pickup) {
-        pulses(8, 150000);
+        pulses(machine->pickup_magnets, 150000);
         press(DC_IN_PUSH);
     } else {
         press(DC_IN_SET);
@@ -510,8 +511,80 @@ static void setup_can_be_run_again(void)
     CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_CONTROLS_DONE);
 }
 
+/* A machine with no feed chart has no chart screen and no key that goes to
+ * one, and keeps to its own speed limits. */
+static void a_machine_without_a_chart(void)
+{
+    const dc_machine_t *clausing = machine;
+    machine = dc_machine_find("example-mill");
+    CHECK(machine != NULL);
+    if (!machine) {
+        machine = clausing;
+        return;
+    }
+    disk_len = 0;
+    power_on();
+    press(DC_IN_PUSH);
+    walk_setup(true);
+    CHECK_EQ(app.settings.pickup_ppr, 4); /* this machine's collar */
+    CHECK_EQ(app.settings.target_rpm, 900);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE_PLAIN);
+
+    press(DC_IN_MATL); /* no feed chart to show */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE_PLAIN);
+    press(DC_IN_MODE); /* next screen is System */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SYSTEM);
+    press(DC_IN_MODE);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE_PLAIN);
+
+    /* The target stops at this machine's limits, not the Clausing's. */
+    press(DC_IN_SET);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_EDIT_TARGET);
+    for (int i = 0; i < 400; i++) turn(5);
+    CHECK_EQ(dc_app_target_rpm(&app), 4200);
+    for (int i = 0; i < 400; i++) turn(-5);
+    CHECK_EQ(dc_app_target_rpm(&app), 60);
+    press(DC_IN_MODE);
+    CHECK_EQ(app.settings.target_rpm, 900); /* cancelled */
+    CHECK_EQ(dc_app_range(&app), 1);        /* 900 is in HIGH */
+
+    /* Losing the signal still gets its message, and a way to dismiss it. */
+    pulses(60, 60000000u / (800u * 4u)); /* 800 RPM with four magnets, then nothing */
+    tick(100000);
+    CHECK_EQ(app.reading.health, DC_TACH_LOST);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE_PLAIN_LOST);
+    press(DC_IN_MATL);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE_PLAIN_LOST);
+    press(DC_IN_PUSH);
+    tick(1000);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SPINDLE_PLAIN);
+
+    /* What it saved is for this machine only: the Clausing starts fresh. */
+    dc_app_save_now(&app);
+    CHECK(disk_len > 0);
+    power_on();
+    CHECK(app.settings.setup_done);
+    machine = clausing;
+    power_on();
+    CHECK(!app.settings.setup_done);
+    CHECK_EQ(app.settings.target_rpm, 750);
+}
+
+/* With no machine named, the first one built in is used. */
+static void no_machine_named(void)
+{
+    disk_len = 0;
+    now += 1000000;
+    dc_app_init(&app, NULL, &store, now);
+    CHECK(app.machine == dc_machine_at(0));
+    CHECK(app.machine != NULL);
+}
+
 int main(void)
 {
+    machine = dc_machine_find("clausing-1301");
+    CHECK(machine != NULL);
+    if (!machine) TEST_END();
     first_power_on_runs_setup();
     comes_back_on_the_last_screen();
     damaged_settings_fall_back_to_setup();
@@ -523,5 +596,7 @@ int main(void)
     full_reset_at_power_on();
     pickup_calibration();
     setup_can_be_run_again();
+    a_machine_without_a_chart();
+    no_machine_named();
     TEST_END();
 }

@@ -25,3 +25,7 @@ secrets.*
 .vscode/
 .idea/
 *.swp
+
+# Python
+__pycache__/
+*.pyc

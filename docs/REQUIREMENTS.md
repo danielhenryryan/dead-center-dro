@@ -112,3 +112,20 @@ proven on the lathe yet.
 | Feed and threading: shows the positions for the sliding gear lever (A, B), gear selector (C, D, E) and thread-feed lever (1 to 9) for any of the gearbox's 54 feeds or threads, copied from the chart plate on the lathe | Done |
 | The chart reads exactly as the lathe's own plate does, including the note that cross feed is half | Done; the two worn cells were confirmed at the lathe |
 | Picks the feed for a material and operation by itself, and shows the levers for it | Planned, with the speeds and feeds library |
+
+
+## 11. Other machines
+
+| Requirement | Status |
+|---|---|
+| Nothing about the Clausing is written into the logic or the screens: its name, ranges, selector marks, lever names, chart and the manual's notes are one profile file | Done; every screen is unchanged, checked picture for picture |
+| A machine is added by adding one file, with no code changes | Done for machines the layout can describe |
+| The layout is written down as a schema, and one tool checks a profile and says what is wrong and where | Done |
+| A profile must say where its numbers came from, and whether they were checked at the machine | Done |
+| A machine with no feed chart has no chart screen and no key that leads to one | Done |
+| Settings kept for one machine are never applied to another | Done |
+| The simulator can run as any machine and save every screen for it | Done |
+| Someone with no code skills can send a machine's details in | Done: an issue form |
+| Machines with fixed speed steps | Planned |
+| Metric charts; mill table feeds; lever positions lettered past E | Planned |
+| Choosing the machine during first-time setup | Planned, once there is a second real machine |
