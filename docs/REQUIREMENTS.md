@@ -98,5 +98,5 @@ proven on the lathe yet.
 | When stopped, says which range to use, since that is the only time it may be changed | Done |
 | When the spindle is turning at a speed the needed range cannot give, says to stop and change range instead of "increase speed" | Done |
 | Feed and threading: shows the positions for the sliding gear lever (A, B), gear selector (C, D, E) and thread-feed lever (1 to 9) for any of the gearbox's 54 feeds or threads, copied from the chart plate on the lathe | Done |
-| The chart reads exactly as the lathe's own plate does, including the note that cross feed is half | Done; two worn cells (B-E-8 and A-D-8) still to confirm against the plate |
+| The chart reads exactly as the lathe's own plate does, including the note that cross feed is half | Done; the two worn cells were confirmed at the lathe |
 | Picks the feed for a material and operation by itself, and shows the levers for it | Planned, with the speeds and feeds library |

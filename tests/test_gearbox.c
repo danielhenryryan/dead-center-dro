@@ -40,7 +40,14 @@ int main(void)
         uint64_t feed = dc_gear_feed_millionths(i);
         uint64_t one_count = strlen(dc_gear(i).feed) > 5 ? 10 : 100; /* 5 or 4 decimals */
         uint64_t gap = expect > feed ? expect - feed : feed - expect;
-        CHECK(gap <= one_count);
+        if (i == 43) {
+            /* A-D-8: the plate prints .00136 where the gearing gives .00138.
+             * Confirmed at the lathe, and kept as printed. */
+            CHECK_EQ(feed, 1360);
+            CHECK(gap <= 30);
+        } else {
+            CHECK(gap <= one_count);
+        }
         /* Each row is double the pitch of the row above. */
         if (i >= 9) CHECK_EQ(dc_gear_tpi_x100(i), dc_gear_tpi_x100(i - 9) * 2);
     }

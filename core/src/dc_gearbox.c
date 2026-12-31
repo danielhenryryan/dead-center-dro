@@ -15,15 +15,16 @@ static const char *const TPI[ROWS][COLS] = {
     { "128", "144", "160", "176", "184", "192", "208", "216", "224" },
 };
 
-/* Two cells are worn on the plate and were hard to read from the photograph:
- * B-E-8 (.0055) and A-D-8 (.00138). Both are set to the value the rest of the
- * chart implies and should be checked against the plate. */
+/* Every cell is as the plate prints it; the two worn ones (B-E-8 and A-D-8)
+ * were confirmed by the owner at the lathe. A-D-8 reads .00136 on the plate,
+ * where the gearing works out to about .00138. The plate's figure is kept so
+ * the screen and the lathe agree. */
 static const char *const FEED[ROWS][COLS] = {
     { ".0374", ".0332", ".0299", ".0272", ".0260", ".0249", ".0230", ".0221", ".0213" },
     { ".0187", ".0166", ".0149", ".0136", ".0130", ".0124", ".0115", ".0110", ".0106" },
     { ".0093", ".0083", ".0074", ".0068", ".0065", ".0062", ".0057", ".0055", ".0053" },
     { ".0046", ".0041", ".0037", ".0034", ".0032", ".0031", ".0028", ".0027", ".0026" },
-    { ".0023", ".0020", ".0018", ".0017", ".0016", ".0015", ".0014", ".00138", ".00134" },
+    { ".0023", ".0020", ".0018", ".0017", ".0016", ".0015", ".0014", ".00136", ".00134" },
     { ".00117", ".00104", ".00093", ".00085", ".00081", ".00078", ".00072", ".00069", ".00067" },
 };
 

@@ -133,5 +133,3 @@ Status: Decided, from the housing design. Still to check on the assembled unit.
 - Choose and mark the spindle socket.
 - Decide on per-socket fuses.
 - Confirm the footer labels line up with the keys on the assembled unit.
-- Check two worn cells of the gearbox chart against the plate: the feed at
-  B-E-8 (entered as .0055) and at A-D-8 (entered as .00138).

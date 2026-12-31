@@ -120,7 +120,9 @@ revolution), and the cross feed is half the longitudinal feed.
 Values are stored as the plate prints them, so the screen and the lathe never
 disagree. A test checks the copying: on this gearbox feed times threads per
 inch is the same for every setting, and each row is double the pitch of the
-one above, so a mistyped cell stands out.
+one above, so a mistyped cell stands out. One cell is a known exception: the
+plate prints .00136 at A-D-8 where the gearing gives about .00138, and the
+plate's figure is kept.
 
 The Feeds & Threads screen steps through the chart with the knob and shows the
 three lever positions for the setting on screen. The same lookup will give the
