@@ -54,6 +54,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Built from source at a pinned version; Go checks the download against
+      # its public checksum database. Scans the whole history on every push.
+      - name: Install gitleaks
+        run: go install github.com/zricethezav/gitleaks/v8@v8.24.3
+      - name: Scan every commit
+        run: |
+          "$(go env GOPATH)/bin/gitleaks" detect --redact --no-banner --verbose
