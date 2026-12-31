@@ -34,14 +34,18 @@ and the encoder's common share one black wire.
 
 | Control | Wire color | GPIO | Status |
 |---|---|---|---|
-| MODE | Yellow | Not assigned | Wire decided, pin open |
-| MATL | White | Not assigned | Wire decided, pin open |
-| SET | Blue | Not assigned | Wire decided, pin open |
-| MUTE | Green | Not assigned | Wire decided, pin open |
-| Knob push | Yellow | Not assigned | Wire decided, pin open |
-| Knob A | Blue | Not assigned | Wire decided, pin open |
-| Knob B | White | Not assigned | Wire decided, pin open |
+| MODE | Yellow | IO28 | Wire decided, pin proposed |
+| MATL | White | IO29 | Wire decided, pin proposed |
+| SET | Blue | IO30 | Wire decided, pin proposed |
+| MUTE | Green | IO31 | Wire decided, pin proposed |
+| Knob A | Blue | IO2 | Wire decided, pin proposed |
+| Knob B | White | IO3 | Wire decided, pin proposed |
+| Knob push | Yellow | IO4 | Wire decided, pin proposed |
 | Common ground | Black | GND | Decided |
+
+All eight are on the upper 12-pin header (P3), so the whole control strip is
+one plug. The lower header (P1) carries the battery pin and is left for the
+sensor leads from the base.
 
 The knob's three wires reuse button colors, so keep them bundled and marked.
 Red is kept for power only.
@@ -50,8 +54,9 @@ On the encoder, the side with three legs is A, common, B (common in the
 middle). The side with two legs is the push switch; one of them goes to ground.
 The two large tabs only hold it to the board.
 
-GPIO numbers will be chosen once the board is on the bench and its free header
-pins are confirmed. Seven are needed here, plus up to three per sensor socket.
+The pins were checked against Waveshare's schematic: each goes only to the
+header, with no other part on it, and sits in a 3.3 V bank. See "Pins on the
+display board's headers".
 
 ## Sensor sockets
 
@@ -113,9 +118,35 @@ USB-C PD adapter -> 4 m USB-C cable -> PD trigger (9 V) -> 2 A fuse -> rocker sw
 
 | Item | Detail | Status |
 |---|---|---|
+| 5 V into the display | The CAN socket's 5V and GND pins, through one of the board's own 4-wire leads. Its other two wires (L, H) are removed or insulated | Proposed |
 | Wire | 22 AWG for the power and ground pair, 26 AWG for signals | Decided |
 | Grounds | One common ground point for power | Decided |
 | Socket supply protection | A 0.2 to 0.5 A resettable fuse on each socket's 5 V pin | Proposed |
+
+### How the display board takes 5 V
+
+From Waveshare's schematic:
+
+```
+USB-C ports -> one-way switches -> charger and VCC_5V -> ON/OFF slide switch -> Core_5V
+                                                                                   |
+                         CAN and RS485 sockets' "5V" pins are on Core_5V  ---------+
+                         Core_5V -> 3.3 V regulator, backlight, everything else
+```
+
+- **The two 12-pin headers have no 5 V pin.** An earlier build step said they
+  did; that was wrong.
+- The "5V" pins of the CAN and RS485 sockets are the board's main 5 V rail
+  (Core_5V), after the board's own ON/OFF slide switch. Feeding 5 V in there
+  powers the board directly. The one-way switches keep it from flowing back
+  out of the USB-C ports or into the battery circuit.
+- Fed this way, the slide switch on the board no longer turns it off. The
+  rocker switch on the base is the power switch.
+- **Nothing protects this input.** The USB ports have clamps; this pin has
+  none, and there is no reverse-polarity protection. Check the lead with a
+  meter at its plug, 4.9 to 5.3 V with the right polarity, before it ever
+  goes into the board.
+- No lithium cell is fitted, and none is charged when fed this way.
 
 ### USB-C cable and its screw cap
 
@@ -158,23 +189,45 @@ Status: Decided, from the housing design. Still to check on the assembled unit.
 
 ## Pins on the display board's headers
 
-Read from the silkscreen of the board on hand (marked
-`ESP32-P4-WIFI6-Touch-LCD-7B Rev1.1`). The ESP32-P4 itself is under the
-shield of the `ESP32-P4-Core` module, so its markings cannot be seen.
+From Waveshare's schematic for the ESP32-P4-WIFI6-Touch-LCD-7B, and the
+silkscreen of the board on hand (marked Rev1.1). The headers are 2 mm pitch
+shrouded sockets (PH2.0), not pin headers. The board comes with two 12-wire
+and four 4-wire leads that fit them, ending in single jumper sockets.
 
-| Header | Pins, in order |
-|---|---|
-| 12-pin, upper | 3V3, GND, IO2, IO3, IO4, IO5, IO28, IO29, IO30, IO31, IO34, IO36 |
-| 12-pin, lower | BAT, GND, 3V3, VO4, GND, IO46, IO47, IO48, IO49, IO50, IO51, IO52 |
-| Small sockets | RS485 (5V, GND, A, B), CAN (5V, GND, L, H), UART (VCC, GND, RXD, TXD), I2C (VCC, GND, SDA, SCL), SPK, BAT |
-| USB | `USB TO UART` (flashing and the serial log), a second USB-C, and a USB-A `USB OTG` |
+Upper header, P3:
 
-- **Do not put a key or the knob on IO34 or IO36.** On the ESP32-P4, GPIO34 to
-  GPIO38 are read at reset to choose how the chip starts, and MODE and MUTE
-  are held down at power-on for the full reset. Check the others against
-  Espressif's datasheet and Waveshare's schematic before any is chosen: which
-  are free, and which voltage each bank runs at (VO4 sets one bank's level).
-- Status: **Open.** No pin is assigned yet.
+| Pin | Marked | Notes |
+|---|---|---|
+| 12 | 3V3 | Output of the board's 3.3 V regulator |
+| 11 | GND | |
+| 10 to 7 | IO2, IO3, IO4, IO5 | Free. 3.3 V bank. They are the chip's JTAG pins at reset, which a switch to ground does not disturb |
+| 6 to 3 | IO28, IO29, IO30, IO31 | Free. 3.3 V bank |
+| 2 | IO34 | Read at reset to choose how the chip starts. Do not use |
+| 1 | IO36 | Read at reset, with a 10 kOhm pull-up on the board. Do not use |
+
+Lower header, P1:
+
+| Pin | Marked | Notes |
+|---|---|---|
+| 12 | BAT | The lithium cell's terminal. Nothing of ours connects here |
+| 11, 8 | GND | |
+| 10 | 3V3 | |
+| 9 | VO4 | The chip's own regulator output for the SD card's pin bank |
+| 7 to 5 | IO46, IO47, IO48 | Free, but in the VO4 bank: their voltage follows VO4, which the firmware sets for the SD card. Use only once that is fixed at 3.3 V |
+| 4 to 1 | IO49, IO50, IO51, IO52 | Free. 3.3 V bank |
+
+- "Free" means the schematic shows the pin going to the header and nowhere
+  else.
+- **No key or knob wire goes on IO34 or IO36.** GPIO34 to GPIO38 are read at
+  reset, and MODE and MUTE are held down at power-on for the full reset.
+- Twelve pins are plainly usable (IO2 to IO5, IO28 to IO31, IO49 to IO52).
+  The controls take seven. Three sockets with two signal wires each take six,
+  which is one more than is left, so one sensor wire will need IO46 to IO48
+  or a shared presence line. Open.
+- Other pins the board already uses, for reference: GPIO7 and GPIO8 are I2C
+  (touch, audio), GPIO20 reads the battery, GPIO21 and GPIO22 are CAN,
+  GPIO26 and GPIO27 are RS485, GPIO35 is the BOOT button, GPIO39 to GPIO44
+  are the SD card.
 
 ## For the firmware
 
