@@ -123,6 +123,32 @@ USB-C PD adapter -> 4 m USB-C cable -> PD trigger (9 V) -> 2 A fuse -> rocker sw
 | Grounds | One common ground point for power | Decided |
 | Socket supply protection | A 0.2 to 0.5 A resettable fuse on each socket's 5 V pin | Proposed |
 
+### The 5 V converter
+
+A Pololu D36V28Fx step-down regulator (board marked `reg24g`, `0J13687`),
+0.7 x 0.8 in, with a 5-pin right-angle header soldered along one edge. The
+whole family shares this board, so the marking does not say which output
+voltage it is: **measure the output before it meets the display.** The 5 V
+version (D36V28F5) should read 4.8 to 5.2 V.
+
+Pins along the edge, reading the labels on the underside:
+
+| Pin | Wire |
+|---|---|
+| OUT | Red, to the display and the sockets' pin 1 |
+| GND | Black, from the PD board's negative |
+| GND | Black, to the display and the sockets' pin 2 |
+| IN | Red, from the rocker switch |
+| EN | Nothing. The regulator is on by default |
+
+- PG, the single hole set in from the edge, is not used.
+- Seen from the component side the order is reversed: EN is the pin beside
+  the mounting hole and OUT is at the corner.
+- The nest on the bottom plate was drawn from a rough size before the part
+  was known, and may not fit this board with its header. Open.
+
+Status: part **identified** from photos; output voltage **not yet measured**.
+
 ### How the display board takes 5 V
 
 From Waveshare's schematic:
