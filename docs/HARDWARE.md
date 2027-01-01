@@ -14,7 +14,7 @@ Last updated: December 31, 2026.
 | Part | What it is | Status |
 |---|---|---|
 | Display board | Waveshare ESP32-P4-WIFI6-Touch-LCD-7B: 7 in, 1024 x 600, capacitive touch, ESP32-P4 with an ESP32-C6 for Wi-Fi. On hand: Waveshare-branded, circuit board marked Rev1.1 | Decided |
-| ESP32-P4 chip revision | Not read yet. It is separate from the board's Rev1.1 and decides a firmware build setting (v1.x and v3.x chips need different builds). Read it with `esptool chip-id` or from the boot log before the first build | Open |
+| ESP32-P4 chip revision | v3.2, as reported by Waveshare's demo on this board. The firmware must be built for v3.x chips, which is a different build setting from v1.x. The demo reports the board as version 1.0.0; the silkscreen says Rev1.1. The Wi-Fi chip is an ESP32-C6 | Decided |
 | Buttons | Four 6 x 6 x 5 mm tactile switches: MODE, MATL, SET, MUTE | Decided |
 | Knob | EC11-style rotary encoder with push switch (CYT1100) | Decided |
 | Sensor sockets | Three GX12 4-pin sockets on the back of the base | Decided |
@@ -118,7 +118,7 @@ USB-C PD adapter -> 4 m USB-C cable -> PD trigger (9 V) -> 2 A fuse -> rocker sw
 
 | Item | Detail | Status |
 |---|---|---|
-| 5 V into the display | The CAN socket's 5V and GND pins, through one of the board's own 4-wire leads. Its other two wires (L, H) are removed or insulated | Proposed |
+| 5 V into the display | The CAN socket's 5V and GND pins, through one of the board's own 4-wire leads with its other two wires (L, H) removed | Decided. Tested: the display runs Waveshare's demo from the base's power chain |
 | Wire | 22 AWG for the power and ground pair, 26 AWG for signals | Decided |
 | Grounds | One common ground point for power | Decided |
 | Socket supply protection | A 0.2 to 0.5 A resettable fuse on each socket's 5 V pin | Proposed |
@@ -148,7 +148,7 @@ Pins along the edge, reading the labels on the underside:
 - The nest on the bottom plate was drawn from a rough size before the part
   was known, and may not fit this board with its header. Open.
 
-Status: **Decided.** It is the 5 V version: the output measured 5.08 V with no load, at the ends of the display's leads.
+Status: **Decided.** It is the 5 V version: 9.25 V measured at its input from the PD board, and 5.08 V at the ends of the display's leads with no load.
 
 ### How the display board takes 5 V
 
@@ -265,7 +265,7 @@ Lower header, P1:
 
 ## Open items
 
-- Read the ESP32-P4's chip revision from the board, and set the firmware build for it.
+- Set the firmware build for an ESP32-P4 v3.2 chip.
 - Choose the GPIO pins.
 - Agree the socket pin layout and the presence wire.
 - Choose and mark the spindle socket.
