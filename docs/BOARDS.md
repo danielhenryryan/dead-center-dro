@@ -1,7 +1,8 @@
 # Circuit boards for the second version
 
 The owner has approved this plan and the base board's schematic (revision
-A). The control board is not drawn yet. Nothing is laid out, ordered or built. The prototype's wiring is in
+A). The control board's schematic is drawn (revision A) and is with the
+owner for review. Nothing is laid out, ordered or built. The prototype's wiring is in
 [HARDWARE](HARDWARE.md); this page is only about the second version.
 
 The board design files are KiCad files, kept with the housing's CAD files and
@@ -128,12 +129,19 @@ headers here, and nothing is spliced.
 |---|---|---|
 | SW1 to 4 | 6 x 6 x 5 mm tactile switches | MODE, MATL, SET, MUTE, at the same centers as now |
 | Knob | The CYT1100 encoder is not soldered to the board. It mounts through a hole in the board with its own nut, as it does through the printed plate now, and a short four-wire lead soldered at its pins plugs into J4 | Its pins point away from its shaft, so soldered to the board it would stand the knob about 9 mm further out. Owner's caliper readings of the body: about 12.0 x 12.4 mm, and 14.8 mm over its mounting lugs |
-| J4 | 4-pin JST-XH | The knob's lead: A, B, push, common |
-| J1 | 8-pin 2.54 mm pin header | For the display's 12-wire lead, eight wires used. The loose sockets go on in a marked order, or into one 8-way housing so it is a single plug |
-| J2 | 4-pin JST-XH | The four-core lead from the base board |
-| J3 | 4-pin 2.54 mm pin header | For the display's 4-wire lead to its CAN socket: 5 V, ground, CAN high, CAN low, passed straight through from J2 |
-| R, C | Optional filter on each line | Footprints only at first |
+| J4 | 4-pin JST-XH, side-entry (S4B-XH-A) | The knob's lead: A, B, push, common |
+| J1 | 8-pin 2.54 mm pin header, right-angle | For the display's 12-wire lead, eight wires used. The loose sockets go on in a marked order, or into one 8-way housing so it is a single plug. Pin order: GND, MODE (IO28), MATL (IO29), SET (IO30), MUTE (IO31), knob A (IO2), knob B (IO3), knob push (IO4) |
+| J2 | 4-pin JST-XH, side-entry (S4B-XH-A) | The four-core lead from the base board |
+| J3 | 4-pin 2.54 mm pin header, right-angle | For the display's 4-wire lead to its CAN socket: 5 V, ground, CAN high, CAN low, passed straight through from J2 |
+| C1 to C7 | Pads for a capacitor from each line to ground, not fitted | For later, if a key or the knob ever bounces. The display's own pull-ups hold the lines high, as on the prototype |
 | JP, R | 2-pin jumper with a 120 ohm resistor across CAN high and CAN low | CAN termination at the display end. The display has its own header for this (H5, on its back between the UART and CAN sockets, the one marked CAN under "NC 120R"), but the owner found no jumper cap on it and Waveshare's schematic does not show how it is wired, so the termination is put here and H5 is left empty |
+
+The connectors on the back of this board are side-entry and right-angle
+types. In the second housing's model the back shell's inner wall is about
+15 mm behind the board, which an upright header with its plug and wires
+does not clear. Where each one sits is settled in the layout, against the
+model: the six support posts, the switch legs, the knob's body and the four
+screw heads all share that face.
 
 Two things follow for the second housing. The board is 1.6 mm thick where the
 printed plate is 2.5 mm, so its support posts grow by 0.9 mm. The plate's
@@ -219,7 +227,6 @@ spare. To be measured again on the second version's own bench.
 - U2's cut-off, measured.
 - Where the boards mount, and their outlines, which the second housing then
   follows.
-- The control board's schematic.
 - The CAN message format and bit rate. The rules it must follow are proposed
   under "Second firmware".
 - The C6's flash layout.
