@@ -130,6 +130,16 @@ static void first_power_on_runs_setup(void)
     CHECK_EQ(disk_writes, before + 1);
     tick(1200000);
     CHECK_EQ(disk_writes, before + 1);
+
+    /* The wait runs from the last change, so a burst of them is one write. */
+    for (int i = 0; i < 5; i++) {
+        press(DC_IN_MUTE);
+        tick(600000);
+    }
+    CHECK_EQ(disk_writes, before + 1);
+    tick(600000);
+    CHECK_EQ(disk_writes, before + 2);
+    CHECK(app.settings.muted);
 }
 
 static void comes_back_on_the_last_screen(void)

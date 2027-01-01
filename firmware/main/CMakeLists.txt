@@ -1,5 +1,5 @@
-idf_component_register(SRCS "main.c" "controls.c"
-                       PRIV_REQUIRES dc_core dc_ui esp_app_format esp_driver_gpio esp_driver_pcnt esp_hw_support esp_psram esp_system esp_timer)
+idf_component_register(SRCS "main.c" "controls.c" "storage.c"
+                       PRIV_REQUIRES dc_core dc_ui esp_app_format esp_driver_gpio esp_driver_pcnt esp_hw_support esp_psram esp_system esp_timer nvs_flash)
 
 # The machine this unit is for: the id of a profile in machines/. For another
 # one, build with: idf.py -DDC_MACHINE=example-mill build

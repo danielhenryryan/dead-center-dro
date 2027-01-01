@@ -114,7 +114,7 @@ tools/screenshots.sh              # redraw every screen into docs/screens
 | `sim/` | Desktop simulator with a pretend lathe |
 | `tests/` | Unit tests for `core/` and for the machine profile tool |
 | `tools/` | Machine profiles (`machines.py`), screenshots, fonts, and the security check |
-| `firmware/` | ESP-IDF project for the display board (just started: the screens, keys and knob work on the board, but not the pickup or saved settings; see [its plan](firmware/README.md)) |
+| `firmware/` | ESP-IDF project for the display board (just started: the screens, keys and knob work on the board, and it remembers its settings, but there is no pickup yet; see [its plan](firmware/README.md)) |
 | `docs/` | [Requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [machines](docs/MACHINES.md), [hardware and wiring](docs/HARDWARE.md), [roadmap](docs/ROADMAP.md), [interface design](docs/ui-design.md) |
 
 ## Safety

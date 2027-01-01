@@ -1,8 +1,10 @@
-/* Dead Center firmware: bring-up step 4.
+/* Dead Center firmware: bring-up step 6.
  *
  * Runs the same core/ and ui/ as the simulator, on the board, with its keys and
- * knob. There are no saved settings or pickup yet, so it starts with first-time
- * setup every time. See firmware/README.md for the steps that follow. */
+ * knob, and keeps its settings in flash. There is no pickup yet. See
+ * firmware/README.md for the steps that follow. */
+#include <stdatomic.h>
+
 #include "bsp/esp-bsp.h"
 #include "esp_app_desc.h"
 #include "esp_chip_info.h"
@@ -16,6 +18,7 @@
 
 #include "controls.h"
 #include "dc_ui.h"
+#include "storage.h"
 
 #define FRAME_MS 16
 #define DISPLAY_STACK_BYTES (16 * 1024)
@@ -24,6 +27,7 @@ static const char *TAG = "dead-center";
 
 /* Only LVGL's task touches the app once it is running. */
 static dc_app_t s_app;
+static atomic_bool s_lit; /* the backlight has been turned on */
 
 static const char *reset_reason_text(esp_reset_reason_t reason)
 {
@@ -65,10 +69,20 @@ static void run_frame(lv_timer_t *timer)
     dc_ui_update();
 }
 
-/* Runs on LVGL's own task each time a frame has been drawn. */
+/* Runs on LVGL's own task each time a frame has been drawn. The first one lights
+ * the panel, so no stray picture is seen. Done here because another task may
+ * never get its turn while the screen is busy, which leaves the panel dark. */
 static void frame_drawn(lv_event_t *event)
 {
-    xTaskNotifyGive((TaskHandle_t)lv_event_get_user_data(event));
+    (void)event;
+    if (atomic_load(&s_lit)) return;
+    const esp_err_t err = bsp_display_backlight_on();
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "The backlight did not turn on: %s", esp_err_to_name(err));
+        return; /* tried again after the next frame */
+    }
+    atomic_store(&s_lit, true);
+    ESP_LOGI(TAG, "Screens are running");
 }
 
 void app_main(void)
@@ -114,33 +128,21 @@ void app_main(void)
              (int)lv_display_get_vertical_resolution(display), lv_version_major(),
              lv_version_minor(), lv_version_patch());
 
-    /* Only LVGL's task draws: this one's stack is too small for it. Light the
-     * panel once the first frame is done, so no stray picture is seen. */
+    const dc_store_t *store = storage_open();
+
+    /* Only LVGL's task draws: this one's stack is too small for it. */
     if (!bsp_display_lock(-1)) {
         ESP_LOGE(TAG, "The display lock was not given");
         return;
     }
-    dc_app_init(&s_app, machine, NULL, now_us()); /* NULL: nowhere to save settings yet */
+    dc_app_init(&s_app, machine, store, now_us());
+    ESP_LOGI(TAG, "First-time setup: %s", s_app.settings.setup_done ? "done before" : "needed");
     dc_app_keys_held(&s_app, controls_held(), now_us());
     dc_ui_init(&s_app, now_us);
     lv_timer_create(run_frame, FRAME_MS, NULL);
-    lv_display_add_event_cb(display, frame_drawn, LV_EVENT_REFR_READY, xTaskGetCurrentTaskHandle());
+    lv_display_add_event_cb(display, frame_drawn, LV_EVENT_REFR_READY, NULL);
     bsp_display_unlock();
 
-    const bool drawn = ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(2000)) != 0;
-
-    /* This task ends when app_main returns, so nothing may notify it after. */
-    if (!bsp_display_lock(-1)) {
-        ESP_LOGE(TAG, "The display lock was not given");
-        return;
-    }
-    lv_display_remove_event_cb_with_user_data(display, frame_drawn, xTaskGetCurrentTaskHandle());
-    bsp_display_unlock();
-
-    if (!drawn) {
-        ESP_LOGE(TAG, "No frame was drawn within 2 seconds; the backlight stays off");
-        return;
-    }
-    ESP_ERROR_CHECK(bsp_display_backlight_on());
-    ESP_LOGI(TAG, "Screens are running");
+    vTaskDelay(pdMS_TO_TICKS(2000));
+    if (!atomic_load(&s_lit)) ESP_LOGE(TAG, "The backlight is still off after 2 seconds");
 }

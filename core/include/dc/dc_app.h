@@ -48,7 +48,7 @@ typedef struct {
     const dc_store_t *store;
     const dc_machine_t *machine;
     bool dirty;
-    uint64_t dirty_since_us;
+    uint64_t dirty_since_us; /* when the last unsaved change was made */
 
     dc_tach_t tach;
     dc_tach_reading_t reading;

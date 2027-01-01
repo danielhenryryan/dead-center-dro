@@ -133,5 +133,6 @@ positively stopped.
 - Proven in the simulator and tests: the logic in `core/` and the screens so far,
   for the Clausing 1301 and for the two made-up example machines.
 - Not proven: anything on the display board or the lathe. `firmware/` so
-  far runs the screens, keys and knob on the board; no pickup or storage.
+  far runs the screens, keys and knob on the board and saves its settings; no
+  pickup.
   Say plainly what was and was not tested when reporting work.

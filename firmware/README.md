@@ -1,8 +1,8 @@
 # Firmware
 
 The ESP-IDF project for the Waveshare ESP32-P4-WIFI6-Touch-LCD-7B goes here.
-Steps 1 to 5 of the order of work below are done: our own screens, keys, knob
-and touch. The rest of this page is the plan for bringing the board up;
+Steps 1 to 6 of the order of work below are done: our own screens, keys, knob,
+touch and saved settings. The rest of this page is the plan for bringing the board up;
 see also [the roadmap](../docs/ROADMAP.md), [the firmware
 plan](../docs/ARCHITECTURE.md#firmware-plan) and [the hardware
 notes](../docs/HARDWARE.md).
@@ -101,20 +101,27 @@ what was and was not seen working.
    signal: never zero, and never "stopped". **Done.** The owner went through
    setup on the prototype and saw the spindle screen with dashes and NO PICKUP,
    and the footer labels above their keys. It runs at about 60 frames a second.
-   Nothing is saved until step 6, so every start begins with first-time setup.
 4. **Keys and knob.** Read on the pins in `docs/HARDWARE.md`, with the chip's
    pull-ups, and debounced. They send the same inputs as the simulator's keys.
    MODE and MUTE are read at power-on, before the logo, for the full reset.
    **Done.** Tested on the prototype, from the log: each key gave one press under its own
    name, ten slow clicks each way counted as ten, and push worked. The
    owner found the knob's slow and fast steps right, and saw the full reset's
-   countdown with MODE and MUTE held at power-on. With nothing saved yet, what
-   it erases is untested.
+   countdown with MODE and MUTE held at power-on. What it erases is covered
+   by step 6.
 5. **Touch.** Touches reach `ui/` as they do in the simulator. The first try
    put every touch in the opposite corner. The flip that caused it is turned
    off. **Done.** Confirmed on the prototype by the owner.
 6. **Settings in flash**, through the same checked record the simulator
-   stores. A full reset clears them.
+   stores. A full reset clears them. **Done.** Tested on the prototype by a
+   temporary self-test, from the log: settings came back after a software
+   restart; a record with one wrong bit and one that was too long were both
+   refused and the defaults used; a full reset, with the held keys simulated,
+   left the defaults saved. The owner then confirmed by hand that settings
+   survive a power cut and that the full reset erases them. The demo's leftover data was erased from the settings area
+   first. Before that step the backlight could stay off if the screen was busy
+   from the start; it is now lit by LVGL's own task, and was seen in the log to
+   light with the screen redrawn nonstop.
 7. **Built by GitHub Actions** on every push.
 8. **The pickup input**, once the sensor sockets are wired and their pins are
    chosen with the owner. Do not pick a pin for it here. Keep the code that
@@ -132,6 +139,12 @@ Wi-Fi, updates and sound come after 0.2; see the roadmap.
   the main task overran its stack and crashed the board.
 - **Only LVGL's own task touches the app.** The app is ticked there and touches
   arrive there. Keys, the knob and pulses must be handed to it through a queue.
+- **A save can hold everything up for about 30 ms.** Most take 5 to 12 ms, but
+  about one in 42 has to erase a block of flash first, and nothing that runs
+  from flash, the 1 ms key timer included, runs meanwhile. Measured on the
+  prototype. Settings are only written a second after the last change, so it
+  does no harm to the keys. The pickup input (step 8) must not lose pulses or
+  their times to it.
 - All behavior stays in `core/`. This folder decides nothing.
 - Never guess a pin. If `docs/HARDWARE.md` says Open or Proposed, ask the owner.
 - When something about the board is learned here, write it into

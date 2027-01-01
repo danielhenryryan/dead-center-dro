@@ -237,7 +237,10 @@ values, and a checksum. A record that fails any check is rejected whole and
 the defaults are used, which sends the unit back through setup. That includes
 a record kept for a different machine, and a target speed outside this
 machine's limits. Changes are written one second
-after the last one, so spinning the knob does not wear the flash.
+after the last one, so a burst of them is one write and does not wear the
+flash. On the board the record is one entry in ESP-IDF's key-value storage
+(NVS), which spreads the writes over its 24 KB. If that storage cannot be
+opened, the unit runs with the defaults and remembers nothing.
 
 Wi-Fi credentials are not part of this record. They will be kept by the
 ESP-IDF Wi-Fi driver in its own flash storage and never shown or logged.

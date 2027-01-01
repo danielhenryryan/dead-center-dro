@@ -8,8 +8,8 @@
 
 static void mark_dirty(dc_app_t *app, uint64_t now_us)
 {
-    if (!app->dirty) app->dirty_since_us = now_us;
     app->dirty = true;
+    app->dirty_since_us = now_us; /* each change starts the wait again */
 }
 
 static void start_tach(dc_app_t *app, uint64_t now_us)

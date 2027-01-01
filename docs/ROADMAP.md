@@ -11,7 +11,7 @@ and other machines can be added the same way.
 - ESP-IDF project in `firmware/`: display, touch, buttons, knob, pickup input.
   Started: the project boots on the board. The steps, and how far they have
   got, are in [firmware/README](../firmware/README.md#order-of-work-for-02).
-- Settings in flash.
+- Settings in flash. Done.
 - Built by GitHub Actions on every push.
 - Check the footer against the assembled housing, and font sizes at arm's length.
 
