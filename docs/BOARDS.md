@@ -1,8 +1,7 @@
 # Circuit boards for the second version
 
-The owner has approved this plan. The base board's schematic is drawn
-(revision A) and is with the owner for review. The control board is not drawn
-yet. Nothing is laid out, ordered or built. The prototype's wiring is in
+The owner has approved this plan and the base board's schematic (revision
+A). The control board is not drawn yet. Nothing is laid out, ordered or built. The prototype's wiring is in
 [HARDWARE](HARDWARE.md); this page is only about the second version.
 
 The board design files are KiCad files, kept with the housing's CAD files and
@@ -49,12 +48,12 @@ Sensor signals -> pull-up, series resistor, small capacitor
 | F1 | Mini blade fuse, 2 A, in a board-mount holder | The prototype draws under 0.4 A here at its brightest and loudest. Holder proposed: Keystone 3568 |
 | D1 | P6KE18CA surge diode, across the 9 V line after the fuse | The converter is listed for 20 V at most, and a PD trigger board at fault could deliver that. Above about 17 V this diode conducts and takes the fuse with it. It has no polarity, so it cannot be fitted backward |
 | J2 | 2-pin JST-XH | Out to the rocker switch and back |
-| U1 | DROK mini step-down board, fixed 5 V | 13.75 x 19.5 mm, 4.5 mm tall. Five pins in a row: EN, IN+, IN-, OUT-, OUT+. EN is left unconnected. Plugs into a 5-pin socket. Listed for 4.5 to 20 V in and about 2 A continuous. Its chip is not identified |
+| U1 | DROK mini step-down board, fixed 5 V | 13.75 x 19.5 mm, 4.5 mm tall. Five pins in a row: EN, IN+, IN-, OUT-, OUT+. EN is left unconnected. Plugs into a 5-pin socket. Listed for 4.5 to 20 V in and about 2 A continuous. Its chip is not identified. The owner measured its pins at 2.54 mm apart |
 | U2 | Adafruit LM73100 ideal diode board (product 6359), in a 9-pin socket | Lets current out to the 5 V rail and none back. 25.4 x 17.78 mm. Its header, in order: VIN, GND, EN, OVLO, PG, PGTH, DVDT, IMON, VOUT (read from Adafruit's published board file). Only VIN, GND, OVLO and VOUT are used. Its screw terminals are left off. Chosen over Adafruit's LM66200 board because that chip cannot survive more than 6 V and has no cut-off |
 | R1, R2 | 390 k and 22 k, 1 %, in series from the converter's output to U2's OVLO pin | Sets U2 to shut off when its input passes about 5.7 V, so a failed converter cannot put 9 V into the display. See "The over-voltage setting" below |
 | C1 | 100 uF, 16 V | On the 5 V rail |
 | D2 | 1N5817 | Between the 5 V rail and the C6 board's 5 V pin, so a computer's USB at the C6 board powers that board alone |
-| U3 | Waveshare ESP32-C6-DEV-KIT-N8-M, in two 16-pin sockets (J7 and J8 on the schematic) | Waveshare says its pinout matches Espressif's ESP32-C6-DevKitC-1, and the schematic uses Espressif's published pin order. The owner confirmed the rows are 22.86 mm apart. Pin names to be checked against the board's own markings before the layout is ordered |
+| U3 | Waveshare ESP32-C6-DEV-KIT-N8-M, in two 16-pin sockets (J7 and J8 on the schematic) | Waveshare says its pinout matches Espressif's ESP32-C6-DevKitC-1, and the schematic uses Espressif's published pin order. The owner confirmed the rows are 22.86 mm apart, and sent Waveshare's own pinout drawing for this board, which agrees pin for pin |
 | U4 | MCP2562 CAN transceiver, 8-pin DIP, in a socket | 5 V supply, with its VIO pin on 3.3 V so its logic matches the C6. STBY tied to ground |
 | JP1, R3 | 2-pin jumper with a 120 ohm resistor | CAN termination at the base end |
 | U5 | 74HC14, 14-pin DIP, in a socket, on 3.3 V | Six Schmitt-trigger inverters, one per socket signal. They invert; the firmware allows for it |
@@ -84,9 +83,10 @@ The header numbering is Espressif's for the ESP32-C6-DevKitC-1: J1 is 3V3,
 RST, 4, 5, 6, 7, 0, 1, 8, 10, 11, 2, 3, 5V, G, NC; J3 is G, TX, RX, 15, 23,
 22, 21, 20, 19, 18, 9, G, 13, 12, G, NC.
 
-Waveshare's drawing of the board: 55 x 25.4 mm, 16 pins a side at 2.54 mm,
-the first pin 12.00 mm from the USB end, and mounting holes 1.77 mm in from
-the edges and 21.80 mm apart.
+Waveshare's drawings of the board: 55 x 25.4 mm, 16 pins a side at 2.54 mm,
+and mounting holes 1.77 mm in from the edges and 21.80 mm apart. Pin 1 of
+each row is at the antenna end. Pin 16, which is not connected, is nearest
+the USB socket and 12.00 mm from that end of the board.
 
 Status: **Proposed, and drawn in the schematic.** Not wired, not tested.
 
@@ -211,14 +211,15 @@ spare. To be measured again on the second version's own bench.
 ## Still open
 
 - Whether the display's CAN termination is switched in. Waveshare's schematic
-  shows the CAN socket as 5 V, ground, CAN high, CAN low, with a three-pin
-  header marked 120R beside the transceiver. The owner is to look for a
-  jumper cap on it.
-- The pitch of the DROK board's five pins, and which side its header is
-  soldered on. Its socket is drawn at 2.54 mm.
+  shows the CAN socket as 5 V, ground, CAN high, CAN low. The header for it
+  is H5, on the back of the display between the UART and CAN sockets: the
+  upper of two three-pin headers printed "NC 120R", the one marked CAN. The
+  schematic does not show how it is wired inside, so it is to be settled
+  with a meter: unpowered and with the lead unplugged, about 120 ohms
+  between the CAN socket's L and H pins means it is switched in.
+- Which side the DROK board's header is soldered on.
 - How the plug-in boards are held against vibration: the DROK and LM73100
   boards each hang from one row of pins.
-- The C6 board's pin names, against its own markings.
 - U2's cut-off, measured.
 - Where the boards mount, and their outlines, which the second housing then
   follows.
