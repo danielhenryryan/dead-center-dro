@@ -268,6 +268,9 @@ Lower header, P1:
 ## Open items
 
 - Set the firmware build for an ESP32-P4 v3.2 chip.
+- Find out whether the board may be powered from the base and from a
+  computer's USB at the same time. Until then, switch the base off while the
+  USB cable is in.
 - Choose the GPIO pins.
 - Agree the socket pin layout and the presence wire.
 - Choose and mark the spindle socket.

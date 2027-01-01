@@ -13,6 +13,10 @@ firmware/sdkconfig
 firmware/sdkconfig.old
 firmware/dependencies.lock
 
+# A copy of the firmware the board shipped with. A vendor's file: keep it out.
+factory-*.bin
+*.factory.bin
+
 # Never commit these
 .env
 .env.*

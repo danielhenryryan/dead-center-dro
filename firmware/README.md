@@ -1,9 +1,83 @@
 # Firmware
 
 The ESP-IDF project for the Waveshare ESP32-P4-WIFI6-Touch-LCD-7B goes here.
-It is not started yet; see [the roadmap](../docs/ROADMAP.md) and
-[the firmware plan](../docs/ARCHITECTURE.md#firmware-plan).
+No code is written yet. This page is the plan for bringing the board up; see
+also [the roadmap](../docs/ROADMAP.md), [the firmware
+plan](../docs/ARCHITECTURE.md#firmware-plan) and [the hardware
+notes](../docs/HARDWARE.md).
 
 It will be a thin layer: it supplies the display, touch, clock, flash storage,
 button and knob inputs and pickup pulses to the same `core/` and `ui/` code the
 simulator runs.
+
+## The prototype as it stands
+
+The display board, the power chain in the base, the control strip (four keys
+and the knob) and the speaker are wired and fitted in the housing. The board
+runs the demo it shipped with. The spindle pickup and the sensor sockets are
+not wired yet. Nothing of ours has run on the board.
+
+## What is known, and where it came from
+
+| Fact | Source |
+|---|---|
+| The chip is an ESP32-P4, revision v3.2; the Wi-Fi chip is an ESP32-C6 | Reported by the shipped demo on this board |
+| The board is marked Rev1.1; the demo reports board version 1.0.0 | Silkscreen, and the demo |
+| 32 MB of flash | Waveshare's description of the board |
+| Keys and knob pins | `docs/HARDWARE.md`: decided and wired, not yet read by any code |
+| Waveshare publishes a board support package, `waveshare/esp32_p4_wifi6_touch_lcd_7b`, on Espressif's component registry | The registry. Its notes name an EK79007 panel driver, a GT911 touch driver, Espressif's LVGL adapter and an audio codec driver, and ask for ESP-IDF 5.5.5 or newer |
+
+Not yet known, and to be found out on the board, not guessed:
+
+- Which release of that package suits this board. Its own notes pair hardware
+  V1.0 with package version 1, while the newest package is version 3.
+- Which LVGL release the package's adapter brings. `ui/` is written and tested
+  against LVGL 9.4.0, the release pinned in `sim/CMakeLists.txt`. The firmware
+  must use the same one, or the screens must be rechecked.
+- The exact build setting for a v3.x chip in the ESP-IDF release used. A build
+  for v1.x chips does not suit a v3.x chip. Read the chip revision from the
+  boot log and confirm it before going further.
+- Whether the board may be powered from the base and from a computer's USB at
+  once. Until the schematic settles that, switch the base off while the USB
+  cable is in.
+
+## Before the first flash
+
+1. Connect the computer to the port marked `USB TO UART`.
+2. Save what the board shipped with, so the demo can be put back:
+   read the whole flash to a file with `esptool` and keep it out of this
+   repository. It is a vendor's binary and must never be committed.
+3. Note the chip revision that `esptool` or the boot log reports.
+
+## Order of work for 0.2
+
+Each step ends with something seen on the board. Say plainly in each commit
+what was and was not seen working.
+
+1. **An empty project that boots.** Target `esp32p4`, built for this chip
+   revision. It prints the chip revision and the reset reason.
+2. **The screen.** The board support package brings up the panel, the
+   backlight and LVGL. A plain test screen shows.
+3. **Our screens.** `core/` and `ui/` build as components, unchanged. The
+   spindle screen shows, with dashes for the speed, since there is no pulse
+   signal: never zero, and never "stopped".
+4. **Keys and knob.** Read on the pins in `docs/HARDWARE.md`, with the chip's
+   pull-ups, and debounced. They send the same inputs as the simulator's keys.
+   MODE and MUTE are read at power-on, before the logo, for the full reset.
+5. **Touch.** Touches reach `ui/` as they do in the simulator.
+6. **Settings in flash**, through the same checked record the simulator
+   stores. A full reset clears them.
+7. **Built by GitHub Actions** on every push.
+8. **The pickup input**, once the sensor sockets are wired and their pins are
+   chosen with the owner. Do not pick a pin for it here.
+
+Wi-Fi, updates and sound come after 0.2; see the roadmap.
+
+## Rules that apply here
+
+- All behavior stays in `core/`. This folder decides nothing.
+- Never guess a pin. If `docs/HARDWARE.md` says Open or Proposed, ask the owner.
+- When something about the board is learned here, write it into
+  `docs/HARDWARE.md` in the same commit.
+- Follow `SECURITY.md` as the firmware is written.
+- Dead Center displays information only. It does not control the lathe.
