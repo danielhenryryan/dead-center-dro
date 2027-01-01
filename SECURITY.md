@@ -16,7 +16,8 @@ this repository if the detail should not be public.
 | Memory and undefined-behavior errors | AddressSanitizer and UBSan, on the tests and a full simulator run | Every push |
 | Compiler warnings | `-Wall -Wextra -Wconversion -Werror` and more on `core/` | Every build |
 
-Dependencies are pinned: LVGL by release and checksum, GitHub Actions by commit,
+Dependencies are pinned: LVGL by release and checksum, the firmware's libraries
+by the releases and checksums in `firmware/dependencies.lock`, GitHub Actions by commit,
 gitleaks by version.
 
 ## Rules for this repository

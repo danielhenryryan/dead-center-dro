@@ -10,3 +10,17 @@ CONFIG_ESP32P4_REV_MIN_301=y
 
 # Read from the board by esptool.
 CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
+
+# The frame buffers are too big for the chip's own memory.
+CONFIG_SPIRAM=y
+
+# LVGL, set the same as the simulator's sim/lv_conf.h.
+CONFIG_LV_COLOR_DEPTH_16=y
+CONFIG_LV_USE_CLIB_MALLOC=y
+CONFIG_LV_USE_CLIB_STRING=y
+CONFIG_LV_USE_CLIB_SPRINTF=y
+CONFIG_LV_DEF_REFR_PERIOD=16
+CONFIG_LV_FONT_MONTSERRAT_28=y
+CONFIG_LV_FONT_MONTSERRAT_40=y
+# CONFIG_LV_BUILD_EXAMPLES is not set
+# CONFIG_LV_BUILD_DEMOS is not set

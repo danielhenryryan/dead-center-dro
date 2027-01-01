@@ -25,15 +25,17 @@ idf.py -p /dev/cu.usbmodemXXXX flash monitor    # Ctrl-] leaves the monitor
 
 `sdkconfig.defaults` holds every setting of ours. `sdkconfig` is generated from
 it and is not committed; after changing the defaults, delete `sdkconfig` and
-build again. The version comes from the `VERSION` file at the top of the
+build again. The first build downloads the board package and its libraries into
+`managed_components/`, which is not committed; `dependencies.lock` is, since it
+pins them. The version comes from the `VERSION` file at the top of the
 repository.
 
 ## The prototype as it stands
 
 The display board, the power chain in the base, the control strip (four keys
 and the knob) and the speaker are wired and fitted in the housing. The board
-runs step 1 of our firmware, in place of the demo it shipped with, so its
-screen shows nothing yet. The spindle pickup and the sensor sockets are not
+runs step 2 of our firmware, a test screen, in place of the demo it shipped
+with. The spindle pickup and the sensor sockets are not
 wired yet.
 
 ## What is known, and where it came from
@@ -44,16 +46,14 @@ wired yet.
 | The board is marked Rev1.1; the demo reports board version 1.0.0 | Silkscreen, and the demo |
 | 32 MB of flash, 40 MHz crystal | Read from this board by `esptool` |
 | The build setting for this chip in ESP-IDF 5.5.5: `CONFIG_ESP32P4_SELECTS_REV_LESS_V3` off and `CONFIG_ESP32P4_REV_MIN_301` on, which accepts v3.1 to v3.99 | ESP-IDF's own settings file; the board boots with it and its boot log reports v3.2 |
+| Board package release: 3.0.0, pinned. Its pins, and its display and touch start-up code, are unchanged in the newest release, 3.0.2, but 3.0.1 and later insist on LVGL 9.5. The package's table still pairs hardware V1.0 with package version 1; version 3.0.0 starts the panel, backlight and touch chip on this board all the same | The source of releases 1.0.4, 2.0.0, 3.0.0 and 3.0.2, compared; the boot log |
+| LVGL 9.4.0 in the firmware, the same as the simulator | Pinned in `firmware/main/idf_component.yml`; the boot log reports it |
+| 32 MB of external memory, running at 200 MHz | The boot log |
 | Keys and knob pins | `docs/HARDWARE.md`: decided and wired, not yet read by any code |
 | Waveshare publishes a board support package, `waveshare/esp32_p4_wifi6_touch_lcd_7b`, on Espressif's component registry | The registry. Its notes name an EK79007 panel driver, a GT911 touch driver, Espressif's LVGL adapter and an audio codec driver, and ask for ESP-IDF 5.5.5 or newer |
 
 Not yet known, and to be found out on the board, not guessed:
 
-- Which release of that package suits this board. Its own notes pair hardware
-  V1.0 with package version 1, while the newest package is version 3.
-- Which LVGL release the package's adapter brings. `ui/` is written and tested
-  against LVGL 9.4.0, the release pinned in `sim/CMakeLists.txt`. The firmware
-  must use the same one, or the screens must be rechecked.
 - Whether the board may be powered from the base and from a computer's USB at
   once. It must not be for now: see the warning below.
 
@@ -82,7 +82,11 @@ what was and was not seen working.
    power-on. Only a reset from the computer over the serial port was tried, and
    the chip reports that as power-on too; no other reset reason has been seen.
 2. **The screen.** The board support package brings up the panel, the
-   backlight and LVGL. A plain test screen shows.
+   backlight and LVGL. A plain test screen shows. **Done.** The owner
+   checked the picture on the prototype: the border is whole on all four
+   edges, every corner is the right way up and in its place, the colors are
+   right, and the count runs without flicker or tearing. Touch starts but has
+   not been tried.
 3. **Our screens.** `core/` and `ui/` build as components, unchanged. The
    spindle screen shows, with dashes for the speed, since there is no pulse
    signal: never zero, and never "stopped".
@@ -104,6 +108,9 @@ Wi-Fi, updates and sound come after 0.2; see the roadmap.
 
 ## Rules that apply here
 
+- **Only LVGL's own task draws.** Other tasks may change the screen's objects
+  while holding the display lock, but must not force a redraw. Drawing from
+  the main task overran its stack and crashed the board.
 - All behavior stays in `core/`. This folder decides nothing.
 - Never guess a pin. If `docs/HARDWARE.md` says Open or Proposed, ask the owner.
 - When something about the board is learned here, write it into

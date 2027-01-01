@@ -275,6 +275,11 @@ Lower header, P1:
   It boots on this board, over USB, and reports a v3.2 chip.
 - The boot log and our own messages come out on GPIO37 and GPIO38, which reach
   the `USB TO UART` port, at 115200 baud. Use those two pins for nothing else.
+- The display runs on GPIO32 (backlight) and GPIO33 (panel reset), and touch on
+  the I2C pins, GPIO7 and GPIO8, as set in Waveshare's board package. The
+  touch chip is a GT911 and answers at address 0x14.
+- The log line `GPIO 32 is not usable, maybe conflict with others` is harmless:
+  the board package sets up the backlight pin twice.
 - A reset from the computer through that port is reported as a power-on, so the
   two cannot be told apart by the reset reason.
 
