@@ -14,7 +14,7 @@ Last updated: December 31, 2026.
 | Part | What it is | Status |
 |---|---|---|
 | Display board | Waveshare ESP32-P4-WIFI6-Touch-LCD-7B: 7 in, 1024 x 600, capacitive touch, ESP32-P4 with an ESP32-C6 for Wi-Fi. On hand: Waveshare-branded, circuit board marked Rev1.1 | Decided |
-| ESP32-P4 chip revision | v3.2, as reported by Waveshare's demo on this board. The firmware must be built for v3.x chips, which is a different build setting from v1.x. The demo reports the board as version 1.0.0; the silkscreen says Rev1.1. The Wi-Fi chip is an ESP32-C6 | Decided |
+| ESP32-P4 chip revision | v3.2, as reported by Waveshare's demo on this board and confirmed by `esptool` (v4.14.0) over the `USB TO UART` port. `esptool` also reports a 40 MHz crystal and 32 MB of flash (maker code c8, device 4019). The firmware must be built for v3.x chips, which is a different build setting from v1.x. The demo reports the board as version 1.0.0; the silkscreen says Rev1.1. The Wi-Fi chip is an ESP32-C6 | Decided |
 | Buttons | Four 6 x 6 x 5 mm tactile switches: MODE, MATL, SET, MUTE | Decided |
 | Knob | EC11-style rotary encoder with push switch (CYT1100) | Decided |
 | Sensor sockets | Three GX12 4-pin sockets on the back of the base | Decided |

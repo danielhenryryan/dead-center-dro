@@ -21,9 +21,9 @@ not wired yet. Nothing of ours has run on the board.
 
 | Fact | Source |
 |---|---|
-| The chip is an ESP32-P4, revision v3.2; the Wi-Fi chip is an ESP32-C6 | Reported by the shipped demo on this board |
+| The chip is an ESP32-P4, revision v3.2; the Wi-Fi chip is an ESP32-C6 | Reported by the shipped demo on this board; the chip and its revision confirmed by `esptool` |
 | The board is marked Rev1.1; the demo reports board version 1.0.0 | Silkscreen, and the demo |
-| 32 MB of flash | Waveshare's description of the board |
+| 32 MB of flash, 40 MHz crystal | Read from this board by `esptool` |
 | Keys and knob pins | `docs/HARDWARE.md`: decided and wired, not yet read by any code |
 | Waveshare publishes a board support package, `waveshare/esp32_p4_wifi6_touch_lcd_7b`, on Espressif's component registry | The registry. Its notes name an EK79007 panel driver, a GT911 touch driver, Espressif's LVGL adapter and an audio codec driver, and ask for ESP-IDF 5.5.5 or newer |
 
