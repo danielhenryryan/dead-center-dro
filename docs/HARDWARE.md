@@ -286,6 +286,12 @@ Lower header, P1:
 - The touch panel already reads the same way up as the picture. The board
   package flips it both ways by default, which put every touch in the opposite
   corner; the firmware turns that off.
+- The speaker works, through the board's ES8311 audio chip (I2C, and I2S on
+  GPIO9 to GPIO13) and its amplifier, switched by GPIO53. Tested on the
+  prototype with a temporary build, over USB power: the owner heard steady
+  tones and a sweep from 200 to 5,000 Hz, all clean. Not tested: how well it
+  carries over a running lathe, and its power rating is not known. The
+  firmware itself makes no sound yet.
 - The log line `GPIO 32 is not usable, maybe conflict with others` is harmless:
   the board package sets up the backlight pin twice.
 - A reset from the computer through that port is reported as a power-on, so the
