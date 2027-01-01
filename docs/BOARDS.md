@@ -1,8 +1,8 @@
 # Circuit boards for the second version
 
 The owner has approved this plan and the base board's schematic (revision
-A). The control board's schematic is drawn (revision A) and is with the
-owner for review. Nothing is laid out, ordered or built. The prototype's wiring is in
+A). The control board's schematic (revision A) and a first layout are drawn
+and are with the owner for review. The base board is not laid out. Nothing is laid out, ordered or built. The prototype's wiring is in
 [HARDWARE](HARDWARE.md); this page is only about the second version.
 
 The board design files are KiCad files, kept with the housing's CAD files and
@@ -139,9 +139,40 @@ headers here, and nothing is spliced.
 The connectors on the back of this board are side-entry and right-angle
 types. In the second housing's model the back shell's inner wall is about
 15 mm behind the board, which an upright header with its plug and wires
-does not clear. Where each one sits is settled in the layout, against the
-model: the six support posts, the switch legs, the knob's body and the four
-screw heads all share that face.
+does not clear. The six support posts, the switch legs, the knob's body and
+the four screw heads all share that face.
+
+### Its layout (first pass, not ordered)
+
+Positions are from the middle of the control strip, x to the right and z up,
+seen from the front. The keys are on the front; everything else is on the
+back.
+
+| Part | Where | Plug goes on from |
+|---|---|---|
+| J1, display lead | Row of eight pads at z = +7, x = 21 to 38.78. Pin 1 (GND) is at x = 38.78 | Above. The sockets end about 1 mm inside the board's top edge |
+| J3, display CAN lead | Row of four pads at z = +7, x = -30 to -22.38. Pin 1 (5 V) is at x = -22.38 | Above |
+| J2, lead from the base | Column of four pads at x = -20, z = -8 to -15.5. Pin 1 (5 V) is the lowest | The left, seen from the front |
+| J4, knob's lead | Column of four pads at x = +20, z = -8 to -15.5. Pin 1 (A) is the highest | The right, toward the knob |
+| R1, JP1 | z = +7 to +9.5, x = -6 to +8 | |
+| C1 to C4 | Above each key at z = +9.5 | |
+| C5 to C7 | Left of J4, x = 8 to 13 | |
+
+Also on the board: the knob's 7.4 mm hole and its tab slot, four 3.4 mm screw
+holes, and four 2.1 mm holes at (+/-50, +/-23.5) for pegs on the printed ring.
+No copper is left under the knob's body, its nut or the screw heads. Ground
+is a filled area on both sides.
+
+What was checked: KiCad's design-rule check on the routed board reports no
+clearance faults, no shorts and no unconnected pads (its other 32 notes are
+about library links and printed labels). The connector and plug positions
+were checked by calculation against the housing model's numbers for the
+posts, switch legs, knob, screw heads, the sloped right wall and the depth.
+
+What was not: the board has not been put into the housing's 3D model, and
+nothing has been built. The solder tails of the back's parts come through
+the front, where the button pad's flange leaves about 2.3 mm: they are to
+be trimmed flush.
 
 Two things follow for the second housing. The board is 1.6 mm thick where the
 printed plate is 2.5 mm, so its support posts grow by 0.9 mm. The plate's
