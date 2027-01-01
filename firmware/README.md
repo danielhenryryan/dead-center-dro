@@ -1,8 +1,9 @@
 # Firmware
 
 The ESP-IDF project for the Waveshare ESP32-P4-WIFI6-Touch-LCD-7B goes here.
-No code is written yet. This page is the plan for bringing the board up; see
-also [the roadmap](../docs/ROADMAP.md), [the firmware
+Step 1 of the order of work below is done: a project that boots and says what
+it is running on. The rest of this page is the plan for bringing the board up;
+see also [the roadmap](../docs/ROADMAP.md), [the firmware
 plan](../docs/ARCHITECTURE.md#firmware-plan) and [the hardware
 notes](../docs/HARDWARE.md).
 
@@ -10,12 +11,30 @@ It will be a thin layer: it supplies the display, touch, clock, flash storage,
 button and knob inputs and pickup pulses to the same `core/` and `ui/` code the
 simulator runs.
 
+## Build and flash
+
+Needs ESP-IDF 5.5.5 with the `esp32p4` tools installed, and its `export.sh`
+loaded into the shell. Read "Before the first flash" below before the USB cable
+goes in.
+
+```sh
+cd firmware
+idf.py build
+idf.py -p /dev/cu.usbmodemXXXX flash monitor    # Ctrl-] leaves the monitor
+```
+
+`sdkconfig.defaults` holds every setting of ours. `sdkconfig` is generated from
+it and is not committed; after changing the defaults, delete `sdkconfig` and
+build again. The version comes from the `VERSION` file at the top of the
+repository.
+
 ## The prototype as it stands
 
 The display board, the power chain in the base, the control strip (four keys
 and the knob) and the speaker are wired and fitted in the housing. The board
-runs the demo it shipped with. The spindle pickup and the sensor sockets are
-not wired yet. Nothing of ours has run on the board.
+runs step 1 of our firmware, in place of the demo it shipped with, so its
+screen shows nothing yet. The spindle pickup and the sensor sockets are not
+wired yet.
 
 ## What is known, and where it came from
 
@@ -24,6 +43,7 @@ not wired yet. Nothing of ours has run on the board.
 | The chip is an ESP32-P4, revision v3.2; the Wi-Fi chip is an ESP32-C6 | Reported by the shipped demo on this board; the chip and its revision confirmed by `esptool` |
 | The board is marked Rev1.1; the demo reports board version 1.0.0 | Silkscreen, and the demo |
 | 32 MB of flash, 40 MHz crystal | Read from this board by `esptool` |
+| The build setting for this chip in ESP-IDF 5.5.5: `CONFIG_ESP32P4_SELECTS_REV_LESS_V3` off and `CONFIG_ESP32P4_REV_MIN_301` on, which accepts v3.1 to v3.99 | ESP-IDF's own settings file; the board boots with it and its boot log reports v3.2 |
 | Keys and knob pins | `docs/HARDWARE.md`: decided and wired, not yet read by any code |
 | Waveshare publishes a board support package, `waveshare/esp32_p4_wifi6_touch_lcd_7b`, on Espressif's component registry | The registry. Its notes name an EK79007 panel driver, a GT911 touch driver, Espressif's LVGL adapter and an audio codec driver, and ask for ESP-IDF 5.5.5 or newer |
 
@@ -34,9 +54,6 @@ Not yet known, and to be found out on the board, not guessed:
 - Which LVGL release the package's adapter brings. `ui/` is written and tested
   against LVGL 9.4.0, the release pinned in `sim/CMakeLists.txt`. The firmware
   must use the same one, or the screens must be rechecked.
-- The exact build setting for a v3.x chip in the ESP-IDF release used. A build
-  for v1.x chips does not suit a v3.x chip. Read the chip revision from the
-  boot log and confirm it before going further.
 - Whether the board may be powered from the base and from a computer's USB at
   once. It must not be for now: see the warning below.
 
@@ -60,7 +77,10 @@ Each step ends with something seen on the board. Say plainly in each commit
 what was and was not seen working.
 
 1. **An empty project that boots.** Target `esp32p4`, built for this chip
-   revision. It prints the chip revision and the reset reason.
+   revision. It prints the chip revision and the reset reason. **Done.** Seen
+   in the boot log: chip v3.2, two cores, 32 MB of flash, reset reason
+   power-on. Only a reset from the computer over the serial port was tried, and
+   the chip reports that as power-on too; no other reset reason has been seen.
 2. **The screen.** The board support package brings up the panel, the
    backlight and LVGL. A plain test screen shows.
 3. **Our screens.** `core/` and `ui/` build as components, unchanged. The

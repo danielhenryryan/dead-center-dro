@@ -7,7 +7,7 @@ that depends on it.
 Each item is marked **Decided** (built or settled), **Proposed** (suggested,
 not yet agreed or wired) or **Open** (still to choose).
 
-Last updated: December 31, 2026.
+Last updated: January 1, 2027.
 
 ## Parts
 
@@ -271,6 +271,12 @@ Lower header, P1:
   appears, since holding both at power-on asks for a full reset.
 - A full reset sets `wipe_wifi`; the firmware must then erase the stored Wi-Fi
   network.
+- The build is set for v3.1 chips and newer, in `firmware/sdkconfig.defaults`.
+  It boots on this board, over USB, and reports a v3.2 chip.
+- The boot log and our own messages come out on GPIO37 and GPIO38, which reach
+  the `USB TO UART` port, at 115200 baud. Use those two pins for nothing else.
+- A reset from the computer through that port is reported as a power-on, so the
+  two cannot be told apart by the reset reason.
 
 ## What the prototype taught
 
@@ -317,7 +323,6 @@ device, the level shifting for 5 V scales, every connector, and the pins.
 
 ## Open items
 
-- Set the firmware build for an ESP32-P4 v3.2 chip.
 - **Never connect a computer's USB to the display while the base's power lead
   is in the CAN socket.** USB power reaches the 5 V converter's output back
   through that lead, and this converter must not be fed that way: Pololu's

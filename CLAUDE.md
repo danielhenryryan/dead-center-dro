@@ -100,6 +100,9 @@ tools/screenshots.sh       # refresh docs/screens after a screen changes
 tools/security_check.sh    # before every push
 
 ./build/sim/dead-center-sim --machine example-mill --shots shots-mill   # any machine
+
+# Firmware, with ESP-IDF 5.5.5 loaded. Read firmware/README.md before plugging in
+cd firmware && idf.py build
 ```
 
 `core/` is compiled with `-Wall -Wextra -Wconversion -Werror` and more. It must
@@ -129,5 +132,6 @@ positively stopped.
 
 - Proven in the simulator and tests: the logic in `core/` and the screens so far,
   for the Clausing 1301 and for the two made-up example machines.
-- Not proven: anything on the display board or the lathe. `firmware/` is not
-  started. Say plainly what was and was not tested when reporting work.
+- Not proven: anything on the display board or the lathe. `firmware/` so
+  far only boots on the board and prints the chip revision and reset reason.
+  Say plainly what was and was not tested when reporting work.
