@@ -133,6 +133,7 @@ headers here, and nothing is spliced.
 | J2 | 4-pin JST-XH | The four-core lead from the base board |
 | J3 | 4-pin 2.54 mm pin header | For the display's 4-wire lead to its CAN socket: 5 V, ground, CAN high, CAN low, passed straight through from J2 |
 | R, C | Optional filter on each line | Footprints only at first |
+| JP, R | 2-pin jumper with a 120 ohm resistor across CAN high and CAN low | CAN termination at the display end. The display has its own header for this (H5, on its back between the UART and CAN sockets, the one marked CAN under "NC 120R"), but the owner found no jumper cap on it and Waveshare's schematic does not show how it is wired, so the termination is put here and H5 is left empty |
 
 Two things follow for the second housing. The board is 1.6 mm thick where the
 printed plate is 2.5 mm, so its support posts grow by 0.9 mm. The plate's
@@ -210,13 +211,6 @@ spare. To be measured again on the second version's own bench.
 
 ## Still open
 
-- Whether the display's CAN termination is switched in. Waveshare's schematic
-  shows the CAN socket as 5 V, ground, CAN high, CAN low. The header for it
-  is H5, on the back of the display between the UART and CAN sockets: the
-  upper of two three-pin headers printed "NC 120R", the one marked CAN. The
-  schematic does not show how it is wired inside, so it is to be settled
-  with a meter: unpowered and with the lead unplugged, about 120 ohms
-  between the CAN socket's L and H pins means it is switched in.
 - Which side the DROK board's header is soldered on.
 - How the plug-in boards are held against vibration: the DROK and LM73100
   boards each hang from one row of pins.
