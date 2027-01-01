@@ -1,0 +1,8 @@
+# How the 32 MB of flash is divided. Two firmware slots, so an update can be
+# written to the spare one. About 24 MB is left unused. An update cannot change
+# this table: only a flash over USB can.
+# Name,   Type, SubType, Offset,   Size
+nvs,      data, nvs,     0x9000,   0x6000
+otadata,  data, ota,     0xf000,   0x2000
+ota_0,    app,  ota_0,   0x20000,  4M
+ota_1,    app,  ota_1,   0x420000, 4M

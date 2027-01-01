@@ -1,8 +1,8 @@
 # Firmware
 
 The ESP-IDF project for the Waveshare ESP32-P4-WIFI6-Touch-LCD-7B goes here.
-Step 1 of the order of work below is done: a project that boots and says what
-it is running on. The rest of this page is the plan for bringing the board up;
+Steps 1 to 5 of the order of work below are done: our own screens, keys, knob
+and touch. The rest of this page is the plan for bringing the board up;
 see also [the roadmap](../docs/ROADMAP.md), [the firmware
 plan](../docs/ARCHITECTURE.md#firmware-plan) and [the hardware
 notes](../docs/HARDWARE.md).
@@ -30,11 +30,20 @@ build again. The first build downloads the board package and its libraries into
 pins them. The version comes from the `VERSION` file at the top of the
 repository.
 
+The build is for the Clausing. For another machine in `machines/`, use
+`idf.py -DDC_MACHINE=example-mill build`. The choice is remembered until it is
+given again or `build/` is deleted.
+
+`components/` holds no code, only the build files that take in `core/` and
+`ui/`. `partitions.csv` divides the flash: two 4 MB slots for the firmware, so
+that an update can go into the spare one, and 24 KB for settings. An update
+cannot change that division, so it must be right before the unit is given away.
+
 ## The prototype as it stands
 
 The display board, the power chain in the base, the control strip (four keys
 and the knob) and the speaker are wired and fitted in the housing. The board
-runs step 2 of our firmware, a test screen, in place of the demo it shipped
+runs our own screens, with its keys and knob, in place of the demo it shipped
 with. The spindle pickup and the sensor sockets are not
 wired yet.
 
@@ -49,7 +58,7 @@ wired yet.
 | Board package release: 3.0.0, pinned. Its pins, and its display and touch start-up code, are unchanged in the newest release, 3.0.2, but 3.0.1 and later insist on LVGL 9.5. The package's table still pairs hardware V1.0 with package version 1; version 3.0.0 starts the panel, backlight and touch chip on this board all the same | The source of releases 1.0.4, 2.0.0, 3.0.0 and 3.0.2, compared; the boot log |
 | LVGL 9.4.0 in the firmware, the same as the simulator | Pinned in `firmware/main/idf_component.yml`; the boot log reports it |
 | 32 MB of external memory, running at 200 MHz | The boot log |
-| Keys and knob pins | `docs/HARDWARE.md`: decided and wired, not yet read by any code |
+| Keys and knob pins | `docs/HARDWARE.md`: wired, and tested on the prototype |
 | Waveshare publishes a board support package, `waveshare/esp32_p4_wifi6_touch_lcd_7b`, on Espressif's component registry | The registry. Its notes name an EK79007 panel driver, a GT911 touch driver, Espressif's LVGL adapter and an audio codec driver, and ask for ESP-IDF 5.5.5 or newer |
 
 Not yet known, and to be found out on the board, not guessed:
@@ -89,11 +98,21 @@ what was and was not seen working.
    not been tried.
 3. **Our screens.** `core/` and `ui/` build as components, unchanged. The
    spindle screen shows, with dashes for the speed, since there is no pulse
-   signal: never zero, and never "stopped".
+   signal: never zero, and never "stopped". **Done.** The owner went through
+   setup on the prototype and saw the spindle screen with dashes and NO PICKUP,
+   and the footer labels above their keys. It runs at about 60 frames a second.
+   Nothing is saved until step 6, so every start begins with first-time setup.
 4. **Keys and knob.** Read on the pins in `docs/HARDWARE.md`, with the chip's
    pull-ups, and debounced. They send the same inputs as the simulator's keys.
    MODE and MUTE are read at power-on, before the logo, for the full reset.
-5. **Touch.** Touches reach `ui/` as they do in the simulator.
+   **Done.** Tested on the prototype, from the log: each key gave one press under its own
+   name, ten slow clicks each way counted as ten, and push worked. The
+   owner found the knob's slow and fast steps right, and saw the full reset's
+   countdown with MODE and MUTE held at power-on. With nothing saved yet, what
+   it erases is untested.
+5. **Touch.** Touches reach `ui/` as they do in the simulator. The first try
+   put every touch in the opposite corner. The flip that caused it is turned
+   off. **Done.** Confirmed on the prototype by the owner.
 6. **Settings in flash**, through the same checked record the simulator
    stores. A full reset clears them.
 7. **Built by GitHub Actions** on every push.
@@ -111,6 +130,8 @@ Wi-Fi, updates and sound come after 0.2; see the roadmap.
 - **Only LVGL's own task draws.** Other tasks may change the screen's objects
   while holding the display lock, but must not force a redraw. Drawing from
   the main task overran its stack and crashed the board.
+- **Only LVGL's own task touches the app.** The app is ticked there and touches
+  arrive there. Keys, the knob and pulses must be handed to it through a queue.
 - All behavior stays in `core/`. This folder decides nothing.
 - Never guess a pin. If `docs/HARDWARE.md` says Open or Proposed, ask the owner.
 - When something about the board is learned here, write it into

@@ -45,12 +45,16 @@ and the encoder's common share one black wire.
 
 All eight are on the upper 12-pin header (P3), through one of the display's
 own 12-wire leads, so the whole control strip is one plug. The lead's unused
-wires (3V3, IO5, IO34, IO36) are removed from the plug. Wired; not yet tested,
-since no firmware reads them yet. The lower header (P1) carries the battery pin and is left for the
+wires (3V3, IO5, IO34, IO36) are removed from the plug. Tested on the
+prototype with the chip's own pull-ups: each key gives one press under its own
+name, and ten clicks of the knob each way count as ten. The lower header (P1) carries the battery pin and is left for the
 sensor leads from the base.
 
 The knob's three wires reuse button colors, so keep them bundled and marked.
 Red is kept for power only.
+
+The knob gives four counts (one full cycle of A and B) for each click, and
+clockwise counts up with A and B wired as above. Measured on the prototype.
 
 On the encoder, the side with three legs is A, common, B (common in the
 middle). The side with two legs is the push switch; one of them goes to ground.
@@ -221,7 +225,8 @@ measured from the middle of the head, positive to the viewer's right.
 | Key width | 24 mm |
 | Knob center | +58.0 mm |
 
-Status: Decided, from the housing design. Still to check on the assembled unit.
+Status: Decided, from the housing design. Checked on the prototype: the footer
+labels sit above their keys and the knob.
 
 ## Pins on the display board's headers
 
@@ -278,6 +283,9 @@ Lower header, P1:
 - The display runs on GPIO32 (backlight) and GPIO33 (panel reset), and touch on
   the I2C pins, GPIO7 and GPIO8, as set in Waveshare's board package. The
   touch chip is a GT911 and answers at address 0x14.
+- The touch panel already reads the same way up as the picture. The board
+  package flips it both ways by default, which put every touch in the opposite
+  corner; the firmware turns that off.
 - The log line `GPIO 32 is not usable, maybe conflict with others` is harmless:
   the board package sets up the backlight pin twice.
 - A reset from the computer through that port is reported as a power-on, so the
@@ -343,4 +351,3 @@ device, the level shifting for 5 V scales, every connector, and the pins.
 - Agree the socket pin layout and the presence wire.
 - Choose and mark the spindle socket.
 - Decide on per-socket fuses.
-- Confirm the footer labels line up with the keys on the assembled unit.

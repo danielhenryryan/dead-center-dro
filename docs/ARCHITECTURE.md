@@ -15,6 +15,7 @@
             |   dc_spindle   surface speed, target, range choice |
             |   dc_gearbox   feed and thread chart lookups       |
             |   dc_controls  what each control does, and where   |
+            |   dc_panel     switch bounce, knob clicks          |
             |   dc_settings  what is remembered                  |
             +-----+----------------------------------------------+
                   | state to draw
@@ -226,7 +227,8 @@ next multiple of the gear's step, so values stay round and come back off a
 limit on the same grid they went in on.
 
 The three timing numbers are at the top of `core/include/dc/dc_knob.h`. They
-were chosen without the real knob in hand and should be tuned on it.
+were chosen without the real knob in hand; the owner tried them on the
+prototype and they worked.
 
 ## Settings
 
@@ -274,12 +276,17 @@ the unit is the practical route.
 ## Firmware plan
 
 - ESP-IDF with LVGL 9 and the board's support package.
+- The app is ticked and drawn on LVGL's own task, once a frame. That makes it
+  the app task: nothing else touches the app's state.
+- Two firmware slots of 4 MB each in flash (`firmware/partitions.csv`).
 - Pickup pulses time-stamped by hardware capture, queued to the app task.
   On the planned second version the capture happens in an ESP32-C6 on the
   base board, which sends the time-stamps to the display over CAN; `core/`
   sees the same microsecond time-stamps either way. Planned, not built.
-- Buttons and the knob read on GPIO with debounce; the knob through the pulse
-  counter.
+- The pins are read every millisecond, the knob through the pulse counter.
+  `dc_panel` in `core/` turns that into presses and clicks, which are queued to
+  the app task with the time they happened. A key must hold steady for 10 ms to
+  count. Keys already down at power-on are held but are not presses.
 - Updates from this repository's GitHub releases over HTTPS with certificate
   checking, into the spare firmware slot, with a signature check and automatic
   roll-back if the new version does not start. Installing is refused unless the

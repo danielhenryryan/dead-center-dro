@@ -36,6 +36,7 @@ add_library(dc_core STATIC
   core/src/dc_knob.c
   core/src/dc_machine.c
   core/src/dc_machines_data.c
+  core/src/dc_panel.c
   core/src/dc_settings.c
   core/src/dc_spindle.c
   core/src/dc_tach.c)
@@ -45,7 +46,7 @@ target_compile_definitions(dc_core PUBLIC DC_VERSION="${DC_VERSION}")
 
 # ---- Tests ----
 enable_testing()
-foreach(t tach spindle controls knob machine gearbox settings app)
+foreach(t tach spindle controls panel knob machine gearbox settings app)
   add_executable(test_${t} tests/test_${t}.c)
   target_link_libraries(test_${t} PRIVATE dc_core)
   target_compile_options(test_${t} PRIVATE -Wall -Wextra -Werror)

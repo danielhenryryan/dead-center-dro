@@ -11,6 +11,9 @@ CONFIG_ESP32P4_REV_MIN_301=y
 # Read from the board by esptool.
 CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
 
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
 # The frame buffers are too big for the chip's own memory.
 CONFIG_SPIRAM=y
 
