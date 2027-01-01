@@ -163,6 +163,39 @@ count the scales later, and send both to the display over CAN. The display
 can then update it over the same two wires. The message format is not
 designed yet.
 
+### What the display's firmware work asks of it
+
+Two findings from the prototype's display firmware, reported by the owner,
+shape this side.
+
+**Saving settings stops the display's chip for up to about 30 ms**, roughly
+once in every 42 saves. So the display cannot be trusted to time pulses, and
+it must not be hurt by missing CAN messages in that window. Proposed rules
+for the message format, none of them written or tested yet:
+
+- The C6 time-stamps every pulse with its own clock. The display never times
+  anything on the link.
+- Every message carries running totals, never "since the last message": the
+  count of pulses so far, the C6's time of the latest pulse, and later each
+  scale's position. Speed comes from any two messages, so a missed one costs
+  nothing and leaves no error behind.
+- Every message carries a counter, so the display knows when it missed one
+  and can say so instead of showing a stale number.
+- Messages go out at a steady rate even with the spindle stopped, so silence
+  means a fault, not a stopped spindle.
+- The display's CAN receive handler should be kept running through a save.
+  Espressif's flash notes say a handler not marked to run from RAM is held
+  off while flash is being written.
+- The C6 keeps no settings and writes nothing to its flash while it is
+  measuring. Its only writes are firmware updates, which are refused unless
+  the spindle is positively stopped.
+
+**A flash layout can only be changed over USB**, and the display's bootloader
+has about 3 % of its space left. For the C6 this matters more: its USB socket
+is inside the closed base, and its updates arrive over CAN. Its layout, with
+room to spare for the bootloader and two firmware slots, has to be right at
+its first flash, before the base is closed.
+
 ## Current
 
 Measured on the prototype at the rocker switch, on the 9 V side: **0.364 A at
@@ -190,4 +223,6 @@ spare. To be measured again on the second version's own bench.
 - Where the boards mount, and their outlines, which the second housing then
   follows.
 - The control board's schematic.
-- The CAN message format and bit rate.
+- The CAN message format and bit rate. The rules it must follow are proposed
+  under "Second firmware".
+- The C6's flash layout.
