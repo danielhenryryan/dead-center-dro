@@ -38,12 +38,14 @@ Not yet known, and to be found out on the board, not guessed:
   for v1.x chips does not suit a v3.x chip. Read the chip revision from the
   boot log and confirm it before going further.
 - Whether the board may be powered from the base and from a computer's USB at
-  once. Until the schematic settles that, switch the base off while the USB
-  cable is in.
+  once. Until that is settled, unplug the power lead from the CAN socket while
+  the USB cable is in. Switching the base off is not enough: USB power reaches
+  the 5 V converter's output back through that lead.
 
 ## Before the first flash
 
-1. Connect the computer to the port marked `USB TO UART`.
+1. Connect the computer to the port marked `USB TO UART`, with the board's own
+   ON/OFF slide switch on. With it off, the computer sees no serial port.
 2. Save what the board shipped with, so the demo can be put back:
    read the whole flash to a file with `esptool` and keep it out of this
    repository. It is a vendor's binary and must never be committed.

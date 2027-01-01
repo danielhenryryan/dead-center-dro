@@ -273,8 +273,11 @@ Lower header, P1:
 
 - Set the firmware build for an ESP32-P4 v3.2 chip.
 - Find out whether the board may be powered from the base and from a
-  computer's USB at the same time. Until then, switch the base off while the
-  USB cable is in.
+  computer's USB at the same time, and whether the 5 V converter may have
+  5 V on its output while its input is off. Until both are settled, unplug
+  the power lead from the CAN socket while the USB cable is in: switching the
+  base off is not enough, since USB power reaches the converter's output
+  back through that lead.
 - Choose the GPIO pins.
 - Agree the socket pin layout and the presence wire.
 - Choose and mark the spindle socket.
