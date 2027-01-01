@@ -1,0 +1,114 @@
+# Circuit boards for the second version
+
+A draft for the owner to review. Nothing here is drawn, ordered or built, and
+every part marked "candidate" still has to be checked against its own
+datasheet before the schematic is drawn. The prototype's wiring is in
+[HARDWARE](HARDWARE.md); this page is only about the second version.
+
+## What was decided
+
+- Carrier boards: bare two-layer boards with through-hole connectors and
+  sockets, soldered by hand. Bought modules plug into them. Every connection
+  unplugs.
+- The base board carries an ESP32-C6 that reads all three sensor sockets and
+  talks to the display over the display's CAN socket. Four wires go up the
+  neck: 5 V, ground, CAN high, CAN low.
+- The 5 V converter is the DROK mini step-down board, set to its fixed 5 V
+  output, not its trimmer.
+- A one-way device sits at the converter's output, so power from a computer's
+  USB, at the display or at the C6 board, cannot reach the converter.
+
+## The base board
+
+```
+PD trigger board (9 V, stays on its posts)
+   -> J1 -> fuse F1 (2 A) -> J2 (rocker switch, out and back)
+   -> U1 DROK converter (fixed 5 V) -> U2 one-way device -> 5 V rail
+
+5 V rail -> J3 to the display's CAN socket (5 V, ground, CAN high, CAN low)
+         -> U3 ESP32-C6 board (its 5 V pin; it makes its own 3.3 V)
+         -> U4 CAN transceiver
+         -> J4, J5, J6 sensor sockets, each through its own resettable fuse
+
+Sensor signals -> pull-up, series resistor, small capacitor
+               -> U5 Schmitt-trigger buffers at 3.3 V -> ESP32-C6
+```
+
+| Ref | Part | Notes |
+|---|---|---|
+| J1 | 2-pin JST-XH | 9 V in, from the PD trigger board, which stays on its strengthened posts so its socket still meets the cable's nipple |
+| F1 | Mini blade fuse, 2 A, in a board-mount holder | Rating to be confirmed against the measured current |
+| J2 | 2-pin JST-XH | Out to the rocker switch and back |
+| U1 | DROK mini step-down board, fixed 5 V | 13.75 x 19.5 mm, 4.5 mm tall. Five pins in a row: EN, IN+, IN-, OUT-, OUT+. EN is left unconnected. Plugs into a 5-pin socket. Listed for 4.5 to 20 V in and about 2 A continuous. Its chip is not identified |
+| U2 | One-way device (ideal diode) on a small breakout board, socketed | Candidates: Adafruit's LM66200 board (2.5 A, up to 5.5 V) or its LM73100 board (5 A, up to 23 V). Chosen once the display's current is measured |
+| U3 | Waveshare ESP32-C6-DEV-KIT-N8-M, in two 16-pin sockets | Waveshare says its pinout matches Espressif's ESP32-C6-DevKitC-1. Row spacing and pin names to be checked on the board itself when it arrives |
+| U4 | MCP2562 CAN transceiver, 8-pin DIP, in a socket | 5 V supply, with its VIO pin on 3.3 V so its logic matches the C6. STBY tied to ground |
+| JP1 | 2-pin jumper with a 120 ohm resistor | CAN termination at the base end |
+| U5 | 74HC14, 14-pin DIP, in a socket, on 3.3 V | Six Schmitt-trigger inverters, one per socket signal. They invert; the firmware allows for it |
+| R, C | Per signal: 4.7 k pull-up to 3.3 V, 10 k in series, 100 pF to ground | The pull-up suits an open-collector Hall sensor. The series resistor lets a 5 V scale output drive the 3.3 V buffer |
+| PTC1 to 3 | Resettable fuse, about 0.25 A hold, one per socket | Settles the open question of per-socket fuses |
+| J3 | 4-pin JST-XH | To the display's CAN socket, by a lead with the display's own 2 mm plug on the far end |
+| J4, J5, J6 | 4-pin JST-XH | To the GX12 sockets SPN, Y and X. Pin 1 is 5 V, pin 2 ground, pins 3 and 4 the two signals, as on the prototype's sockets |
+
+### ESP32-C6 pins (proposed)
+
+Chosen to stay off the chip's strapping pins (GPIO4, 5, 8, 9, 15), its USB
+pins (GPIO12, 13) and its console pins (GPIO16, 17).
+
+| Use | Pin |
+|---|---|
+| SPN socket, signal on pin 3 (the pickup's pulse) | GPIO10 |
+| SPN socket, signal on pin 4 (presence, or a second signal) | GPIO11 |
+| Y socket, pins 3 and 4 | GPIO18, GPIO19 |
+| X socket, pins 3 and 4 | GPIO20, GPIO21 |
+| CAN transmit, CAN receive | GPIO22, GPIO23 |
+| Status light | GPIO8, the board's own LED |
+| Spare | GPIO0, 1, 2, 3, 6, 7 |
+
+Status: **Proposed.** Not wired, not tested.
+
+## The control board
+
+Takes the place of the printed switch plate in the head: same outline, same
+four mounting holes, so the bezel does not change for it.
+
+| Ref | Part | Notes |
+|---|---|---|
+| SW1 to 4 | 6 x 6 x 5 mm tactile switches | MODE, MATL, SET, MUTE, at the same centers as now |
+| ENC1 | EC11-style rotary encoder with push switch | At the knob's center |
+| J1 | 12-pin connector for the display's upper header | Type depends on what is on the far end of the display's 12-wire lead: to be checked |
+| R, C | Optional filter on each line | Footprints only at first |
+
+The pins are the prototype's: MODE IO28, MATL IO29, SET IO30, MUTE IO31,
+knob A IO2, knob B IO3, knob push IO4, and ground. The header's 3V3, IO5,
+IO34 and IO36 are not connected.
+
+## Leads
+
+| From | To | Wires |
+|---|---|---|
+| PD trigger board | Base board J1 | 2 |
+| Base board J2 | Rocker switch | 2 |
+| Base board J3 | Display's CAN socket, up the neck | 4 |
+| Base board J4, J5, J6 | GX12 sockets | 4 each |
+| Control board J1 | Display's upper header | 8 used |
+| Speaker | Display's speaker socket | As now |
+
+## Second firmware
+
+The ESP32-C6 needs its own small firmware: time-stamp the pickup's pulses,
+count the scales later, and send both to the display over CAN. The display
+can then update it over the same two wires. The message format is not
+designed yet.
+
+## Still open
+
+- The display's current at full brightness, which sizes F1, U1 and U2.
+- Whether the display's CAN socket already has a termination resistor.
+- Input protection: the converter's ceiling is 20 V, and a fault in the PD
+  trigger board could deliver that. To be decided.
+- The C6 board's real dimensions and row spacing.
+- The connector on the far end of the display's 12-wire lead.
+- Where the boards mount, and their outlines, which the second housing then
+  follows.
+- The CAN message format and bit rate.
