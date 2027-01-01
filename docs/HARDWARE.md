@@ -337,8 +337,7 @@ The owner's decisions. Nothing here is built or tested yet.
   of the printed switch plate, and plugs into the display's upper header.
 - **Socket labels**, from the rocker switch outward: SPN, Y, X.
 
-Still to be chosen for it: the C6 module, the CAN transceiver, the one-way
-device, the level shifting for 5 V scales, every connector, and the pins.
+The parts, connectors and pins chosen for it are in [BOARDS](BOARDS.md).
 
 ## Open items
 
