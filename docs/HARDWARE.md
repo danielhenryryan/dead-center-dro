@@ -171,6 +171,10 @@ USB-C ports -> one-way switches -> charger and VCC_5V -> ON/OFF slide switch -> 
   out of the USB-C ports or into the battery circuit.
 - Fed this way, the slide switch on the board no longer turns it off. The
   rocker switch on the base is the power switch.
+- From a computer's USB the slide switch does matter: with it off, the board
+  stays dark and the computer sees no serial port. With it on, the port marked
+  `USB TO UART` shows up on a Mac as `/dev/cu.usbmodem` followed by a number,
+  with no driver to install. Seen on the prototype, with the base switched off.
 - **Nothing protects this input.** The USB ports have clamps; this pin has
   none, and there is no reverse-polarity protection. Check the lead with a
   meter at its plug, 4.9 to 5.3 V with the right polarity, before it ever
