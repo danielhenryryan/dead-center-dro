@@ -38,11 +38,14 @@ Not yet known, and to be found out on the board, not guessed:
   for v1.x chips does not suit a v3.x chip. Read the chip revision from the
   boot log and confirm it before going further.
 - Whether the board may be powered from the base and from a computer's USB at
-  once. Until that is settled, unplug the power lead from the CAN socket while
-  the USB cable is in. Switching the base off is not enough: USB power reaches
-  the 5 V converter's output back through that lead.
+  once. It must not be for now: see the warning below.
 
 ## Before the first flash
+
+**Unplug the base's power lead from the display's CAN socket before the USB
+cable goes in.** Switching the base off is not enough. USB power would reach
+the 5 V converter's output back through that lead, and this converter can then
+raise its own input past its rating. `docs/HARDWARE.md` has the detail.
 
 1. Connect the computer to the port marked `USB TO UART`, with the board's own
    ON/OFF slide switch on. With it off, the computer sees no serial port.

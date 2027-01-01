@@ -272,12 +272,17 @@ Lower header, P1:
 ## Open items
 
 - Set the firmware build for an ESP32-P4 v3.2 chip.
-- Find out whether the board may be powered from the base and from a
-  computer's USB at the same time, and whether the 5 V converter may have
-  5 V on its output while its input is off. Until both are settled, unplug
-  the power lead from the CAN socket while the USB cable is in: switching the
-  base off is not enough, since USB power reaches the converter's output
-  back through that lead.
+- **Never connect a computer's USB to the display while the base's power lead
+  is in the CAN socket.** USB power reaches the 5 V converter's output back
+  through that lead, and this converter must not be fed that way: Pololu's
+  staff applied a little over 5 V to the output of a D36V28Fx and measured
+  over 60 V on its input, which is above the 50 V it is rated for. Switching
+  the base off does not help. Unplug the lead first. Confirmed from Pololu's
+  forum; the high voltage was not measured on this unit.
+- Proposed, to remove that trap for good: an ideal-diode module in the red
+  lead at the converter's output, which is the fix Pololu's staff suggest.
+  Not bought or fitted. Whether base power and USB power may then be present
+  together is still to be confirmed.
 - Choose the GPIO pins.
 - Agree the socket pin layout and the presence wire.
 - Choose and mark the spindle socket.
