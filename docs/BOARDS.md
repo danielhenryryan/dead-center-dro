@@ -36,7 +36,7 @@ Sensor signals -> pull-up, series resistor, small capacitor
 
 | Ref | Part | Notes |
 |---|---|---|
-| J1 | 2-pin JST-XH | 9 V in, from the PD trigger board, which stays on its strengthened posts so its socket still meets the cable's nipple |
+| J1 | 2-pin JST-XH | 9 V in, from the PD trigger board, which stays on its strengthened posts so its socket still meets the cable's nipple. Same model as the prototype's; the owner has spares |
 | F1 | Mini blade fuse, 2 A, in a board-mount holder | Rating to be confirmed against the measured current |
 | J2 | 2-pin JST-XH | Out to the rocker switch and back |
 | U1 | DROK mini step-down board, fixed 5 V | 13.75 x 19.5 mm, 4.5 mm tall. Five pins in a row: EN, IN+, IN-, OUT-, OUT+. EN is left unconnected. Plugs into a 5-pin socket. Listed for 4.5 to 20 V in and about 2 A continuous. Its chip is not identified |
@@ -47,7 +47,7 @@ Sensor signals -> pull-up, series resistor, small capacitor
 | U5 | 74HC14, 14-pin DIP, in a socket, on 3.3 V | Six Schmitt-trigger inverters, one per socket signal. They invert; the firmware allows for it |
 | R, C | Per signal: 4.7 k pull-up to 3.3 V, 10 k in series, 100 pF to ground | The pull-up suits an open-collector Hall sensor. The series resistor lets a 5 V scale output drive the 3.3 V buffer |
 | PTC1 to 3 | Resettable fuse, about 0.25 A hold, one per socket | Settles the open question of per-socket fuses |
-| J3 | 4-pin JST-XH | To the display's CAN socket, by a lead with the display's own 2 mm plug on the far end |
+| J3 | 4-pin JST-XH | 5 V, ground, CAN high, CAN low, by a four-core lead up the neck to the control board, which passes them on to the display |
 | J4, J5, J6 | 4-pin JST-XH | To the GX12 sockets SPN, Y and X. Pin 1 is 5 V, pin 2 ground, pins 3 and 4 the two signals, as on the prototype's sockets |
 
 ### ESP32-C6 pins (proposed)
@@ -70,13 +70,18 @@ Status: **Proposed.** Not wired, not tested.
 ## The control board
 
 Takes the place of the printed switch plate in the head: same outline, same
-four mounting holes, so the bezel does not change for it.
+four mounting holes, so the bezel does not change for it. It is also where the
+head's leads meet. The display's own leads have its 2 mm plug on one end and
+loose female jumper sockets on the other, so they plug onto plain 2.54 mm pin
+headers here, and nothing is spliced.
 
 | Ref | Part | Notes |
 |---|---|---|
 | SW1 to 4 | 6 x 6 x 5 mm tactile switches | MODE, MATL, SET, MUTE, at the same centers as now |
 | ENC1 | EC11-style rotary encoder with push switch | At the knob's center |
-| J1 | 12-pin connector for the display's upper header | Type depends on what is on the far end of the display's 12-wire lead: to be checked |
+| J1 | 8-pin 2.54 mm pin header | For the display's 12-wire lead, eight wires used. The loose sockets go on in a marked order, or into one 8-way housing so it is a single plug |
+| J2 | 4-pin JST-XH | The four-core lead from the base board |
+| J3 | 4-pin 2.54 mm pin header | For the display's 4-wire lead to its CAN socket: 5 V, ground, CAN high, CAN low, passed straight through from J2 |
 | R, C | Optional filter on each line | Footprints only at first |
 
 The pins are the prototype's: MODE IO28, MATL IO29, SET IO30, MUTE IO31,
@@ -89,9 +94,10 @@ IO34 and IO36 are not connected.
 |---|---|---|
 | PD trigger board | Base board J1 | 2 |
 | Base board J2 | Rocker switch | 2 |
-| Base board J3 | Display's CAN socket, up the neck | 4 |
+| Base board J3 | Control board J2, up the neck | 4 |
+| Control board J3 | Display's CAN socket, by the display's own 4-wire lead | 4 |
 | Base board J4, J5, J6 | GX12 sockets | 4 each |
-| Control board J1 | Display's upper header | 8 used |
+| Control board J1 | Display's upper header, by the display's own 12-wire lead | 8 used |
 | Speaker | Display's speaker socket | As now |
 
 ## Second firmware
@@ -108,7 +114,6 @@ designed yet.
 - Input protection: the converter's ceiling is 20 V, and a fault in the PD
   trigger board could deliver that. To be decided.
 - The C6 board's real dimensions and row spacing.
-- The connector on the far end of the display's 12-wire lead.
 - Where the boards mount, and their outlines, which the second housing then
   follows.
 - The CAN message format and bit rate.
