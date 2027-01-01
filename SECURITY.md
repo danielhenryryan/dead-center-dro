@@ -18,7 +18,7 @@ this repository if the detail should not be public.
 
 Dependencies are pinned: LVGL by release and checksum, the firmware's libraries
 by the releases and checksums in `firmware/dependencies.lock`, GitHub Actions by commit,
-gitleaks by version.
+the firmware's build image by checksum, gitleaks by version.
 
 ## Rules for this repository
 

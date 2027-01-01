@@ -52,6 +52,28 @@ jobs:
           name: screens
           path: shots/
 
+  firmware:
+    name: Build the firmware
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Espressif's own build image, with the ESP-IDF release the firmware needs.
+    container: espressif/idf:v5.5.5@sha256:a9231d0697ab8f7517cc072e93b7c83e04907bfbfba80b6440d7dbbf90665cf2
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Also fails if the firmware does not fit its 4 MB slot.
+      - name: Build for the board
+        run: |
+          cp firmware/dependencies.lock /tmp/dependencies.lock
+          . "$IDF_PATH/export.sh"
+          idf.py -C firmware build
+      - name: The pinned libraries are the ones that were used
+        run: diff /tmp/dependencies.lock firmware/dependencies.lock
+
   secrets:
     name: Secret scan
     runs-on: ubuntu-24.04

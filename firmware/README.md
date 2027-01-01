@@ -1,8 +1,8 @@
 # Firmware
 
 The ESP-IDF project for the Waveshare ESP32-P4-WIFI6-Touch-LCD-7B goes here.
-Steps 1 to 6 of the order of work below are done: our own screens, keys, knob,
-touch and saved settings. The rest of this page is the plan for bringing the board up;
+Steps 1 to 7 of the order of work below are done: our own screens, keys, knob,
+touch and saved settings, built on every push. The rest of this page is the plan for bringing the board up;
 see also [the roadmap](../docs/ROADMAP.md), [the firmware
 plan](../docs/ARCHITECTURE.md#firmware-plan) and [the hardware
 notes](../docs/HARDWARE.md).
@@ -122,7 +122,11 @@ what was and was not seen working.
    first. Before that step the backlight could stay off if the screen was busy
    from the start; it is now lit by LVGL's own task, and was seen in the log to
    light with the screen redrawn nonstop.
-7. **Built by GitHub Actions** on every push.
+7. **Built by GitHub Actions** on every push. **Done.** It builds in
+   Espressif's own ESP-IDF 5.5.5 image, pinned by checksum, from a clean
+   checkout. It fails if the libraries differ from `dependencies.lock` or the
+   firmware outgrows its slot. This shows that it builds, not that it runs:
+   nothing is tried on a board, and the result is not kept or released.
 8. **The pickup input**, once the sensor sockets are wired and their pins are
    chosen with the owner. Do not pick a pin for it here. Keep the code that
    supplies pulses to `core/` behind one small interface: on the prototype the
