@@ -37,10 +37,10 @@ Sensor signals -> pull-up, series resistor, small capacitor
 | Ref | Part | Notes |
 |---|---|---|
 | J1 | 2-pin JST-XH | 9 V in, from the PD trigger board, which stays on its strengthened posts so its socket still meets the cable's nipple. Same model as the prototype's; the owner has spares |
-| F1 | Mini blade fuse, 2 A, in a board-mount holder | Rating to be confirmed against the measured current |
+| F1 | Mini blade fuse, 2 A, in a board-mount holder | The prototype draws under 0.4 A here at its brightest and loudest |
 | J2 | 2-pin JST-XH | Out to the rocker switch and back |
 | U1 | DROK mini step-down board, fixed 5 V | 13.75 x 19.5 mm, 4.5 mm tall. Five pins in a row: EN, IN+, IN-, OUT-, OUT+. EN is left unconnected. Plugs into a 5-pin socket. Listed for 4.5 to 20 V in and about 2 A continuous. Its chip is not identified |
-| U2 | One-way device (ideal diode) on a small breakout board, socketed | Candidates: Adafruit's LM66200 board (2.5 A, up to 5.5 V) or its LM73100 board (5 A, up to 23 V). Chosen once the display's current is measured |
+| U2 | One-way device (ideal diode) on a small breakout board, socketed | Candidates: Adafruit's LM66200 board (2.5 A, up to 5.5 V) or its LM73100 board (5 A, up to 23 V). Either carries the measured current; the choice now rests on whether the LM73100 board's over-voltage cut-off can be set to guard the display's unprotected 5 V input |
 | U3 | Waveshare ESP32-C6-DEV-KIT-N8-M, in two 16-pin sockets | Waveshare says its pinout matches Espressif's ESP32-C6-DevKitC-1. Row spacing and pin names to be checked on the board itself when it arrives |
 | U4 | MCP2562 CAN transceiver, 8-pin DIP, in a socket | 5 V supply, with its VIO pin on 3.3 V so its logic matches the C6. STBY tied to ground |
 | JP1 | 2-pin jumper with a 120 ohm resistor | CAN termination at the base end |
@@ -107,9 +107,20 @@ count the scales later, and send both to the display over CAN. The display
 can then update it over the same two wires. The message format is not
 designed yet.
 
+## Current
+
+Measured on the prototype at the rocker switch, on the 9 V side: **0.364 A at
+most**, with a full white screen at full brightness and the volume all the way
+up. That is about 3.4 W in, or roughly 0.6 A at 5 V after the converter. Wi-Fi
+was not transmitting; its bursts will add to it for short moments.
+
+Allowing for Wi-Fi bursts, the ESP32-C6 board, the CAN transceiver and three
+sensors, the 5 V rail should stay near or under 1.2 A. The converter (about
+2 A continuous), a 2 A fuse and either candidate for U2 all have room to
+spare. To be measured again on the second version's own bench.
+
 ## Still open
 
-- The display's current at full brightness, which sizes F1, U1 and U2.
 - Whether the display's CAN socket already has a termination resistor.
 - Input protection: the converter's ceiling is 20 V, and a fault in the PD
   trigger board could deliver that. To be decided.
