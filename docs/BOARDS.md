@@ -191,8 +191,10 @@ for the message format, none of them written or tested yet:
   measuring. Its only writes are firmware updates, which are refused unless
   the spindle is positively stopped.
 
-**A flash layout can only be changed over USB**, and the display's bootloader
-has about 3 % of its space left. For the C6 this matters more: its USB socket
+**A flash layout can only be changed over USB.** The display's bootloader had
+about 3 % of its space left, so its room was raised from 24 KB to 56 KB; it
+uses 23.2 KB (see [firmware/README](../firmware/README.md#build-and-flash)).
+For the C6 this matters more: its USB socket
 is inside the closed base, and its updates arrive over CAN. Its layout, with
 room to spare for the bootloader and two firmware slots, has to be right at
 its first flash, before the base is closed.

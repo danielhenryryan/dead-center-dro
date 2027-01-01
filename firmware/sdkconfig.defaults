@@ -13,6 +13,8 @@ CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
 
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+# Up from 0x8000, to make room for a bigger bootloader. See partitions.csv.
+CONFIG_PARTITION_TABLE_OFFSET=0x10000
 
 # The frame buffers are too big for the chip's own memory.
 CONFIG_SPIRAM=y

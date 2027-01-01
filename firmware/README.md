@@ -36,8 +36,14 @@ given again or `build/` is deleted.
 
 `components/` holds no code, only the build files that take in `core/` and
 `ui/`. `partitions.csv` divides the flash: two 4 MB slots for the firmware, so
-that an update can go into the spare one, and 24 KB for settings. An update
+that an update can go into the spare one, and 52 KB for settings. An update
 cannot change that division, so it must be right before the unit is given away.
+
+An update cannot change the bootloader either, which has 56 KB. Measured with
+ESP-IDF 5.5.5: 23.2 KB as it is, 23.3 KB able to roll back a bad update, and
+40 KB with the chip's own signed start-up check (secure boot) as well. Only the
+first is in use. Rolling back is the bootloader's job, so it must be turned on,
+and flashed over USB, before the unit is given away.
 
 ## The prototype as it stands
 
@@ -118,8 +124,8 @@ what was and was not seen working.
    restart; a record with one wrong bit and one that was too long were both
    refused and the defaults used; a full reset, with the held keys simulated,
    left the defaults saved. The owner then confirmed by hand that settings
-   survive a power cut and that the full reset erases them. The demo's leftover data was erased from the settings area
-   first. Before that step the backlight could stay off if the screen was busy
+   survive a power cut and that the full reset erases them. What the
+   demo had left in the settings area (its partition table) was erased first. Before that step the backlight could stay off if the screen was busy
    from the start; it is now lit by LVGL's own task, and was seen in the log to
    light with the screen redrawn nonstop.
 7. **Built by GitHub Actions** on every push. **Done.** It builds in
