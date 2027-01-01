@@ -34,17 +34,19 @@ and the encoder's common share one black wire.
 
 | Control | Wire color | GPIO | Status |
 |---|---|---|---|
-| MODE | Yellow | IO28 | Wire decided, pin proposed |
-| MATL | White | IO29 | Wire decided, pin proposed |
-| SET | Blue | IO30 | Wire decided, pin proposed |
-| MUTE | Green | IO31 | Wire decided, pin proposed |
-| Knob A | Blue | IO2 | Wire decided, pin proposed |
-| Knob B | White | IO3 | Wire decided, pin proposed |
-| Knob push | Yellow | IO4 | Wire decided, pin proposed |
+| MODE | Yellow | IO28 | Decided, wired |
+| MATL | White | IO29 | Decided, wired |
+| SET | Blue | IO30 | Decided, wired |
+| MUTE | Green | IO31 | Decided, wired |
+| Knob A | Blue | IO2 | Decided, wired |
+| Knob B | White | IO3 | Decided, wired |
+| Knob push | Yellow | IO4 | Decided, wired |
 | Common ground | Black | GND | Decided |
 
-All eight are on the upper 12-pin header (P3), so the whole control strip is
-one plug. The lower header (P1) carries the battery pin and is left for the
+All eight are on the upper 12-pin header (P3), through one of the display's
+own 12-wire leads, so the whole control strip is one plug. The lead's unused
+wires (3V3, IO5, IO34, IO36) are removed from the plug. Wired; not yet tested,
+since no firmware reads them yet. The lower header (P1) carries the battery pin and is left for the
 sensor leads from the base.
 
 The knob's three wires reuse button colors, so keep them bundled and marked.
