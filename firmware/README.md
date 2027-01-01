@@ -74,7 +74,11 @@ what was and was not seen working.
    stores. A full reset clears them.
 7. **Built by GitHub Actions** on every push.
 8. **The pickup input**, once the sensor sockets are wired and their pins are
-   chosen with the owner. Do not pick a pin for it here.
+   chosen with the owner. Do not pick a pin for it here. Keep the code that
+   supplies pulses to `core/` behind one small interface: on the prototype the
+   pulses come from a pin on this board, and on the planned second version
+   they arrive over CAN from a second chip in the base (see "The second
+   version" in `docs/HARDWARE.md`).
 
 Wi-Fi, updates and sound come after 0.2; see the roadmap.
 

@@ -147,8 +147,11 @@ Pins along the edge, reading the labels on the underside:
 - PG, the single hole set in from the edge, is not used.
 - Seen from the component side the order is reversed: EN is the pin beside
   the mounting hole and OUT is at the corner.
-- The nest on the bottom plate was drawn from a rough size before the part
-  was known, and may not fit this board with its header. Open.
+- The nest on the prototype's bottom plate does not fit this board once its
+  wires are on. On the prototype the nest was cut away and the converter sits
+  on a nylon standoff between the PD board and its own mounting hole, with a
+  little trimmed from one magnet well's wall. The second housing drops the
+  nest: the converter plugs into the base board.
 
 Status: **Decided.** It is the 5 V version: 9.25 V measured at its input from the PD board, and 5.08 V at the ends of the display's leads with no load.
 
@@ -268,6 +271,49 @@ Lower header, P1:
   appears, since holding both at power-on asks for a full reset.
 - A full reset sets `wipe_wifi`; the firmware must then erase the stored Wi-Fi
   network.
+
+## What the prototype taught
+
+The first housing is built and wired, and is now the prototype. Found while
+building it:
+
+- The 5 V converter's nest and the fuse's slot are both too small once the
+  wires and spade connectors are on. The fuse lies loose in the base, with
+  heat-shrink over all bare metal.
+- The display board only just fits in the head's depth with its leads plugged
+  into the back.
+- The speaker would not slide into the neck with its lead attached until a
+  notch was cut for the lead.
+- Sprayed paint in the sunk key legends did not work. Sanding the TPU panel's
+  face with 120, 180 and then 200 grit gives a good matte surface.
+- The turntable, the tilt hinge and the magnetic base work well and are kept.
+
+## The second version (planned, not built)
+
+The owner's decisions. Nothing here is built or tested yet.
+
+- **A second housing**, kept apart from the prototype's: 2 mm more depth in
+  the head, a seating lip on the head's and the base's seams, a relief for the
+  speaker's lead, room for washers under the screws on the back of the head,
+  and two-color printed legend tiles on the keys in place of paint.
+- **Its own circuit boards**, built as carrier boards: bare boards with
+  through-hole connectors and sockets, soldered by hand, that the bought
+  modules plug into. Every connection unplugs; no leads are soldered from
+  part to part.
+- **A base board** with the power chain (PD input, fuse, rocker, 5 V
+  converter), a one-way device in the 5 V feed so a computer's USB cannot
+  back-feed the converter, and an ESP32-C6 module.
+- **The ESP32-C6 reads all three sockets**, the spindle pickup included, and
+  talks to the display over the display's CAN socket. Only four wires go up
+  the neck: 5 V, ground, CAN high and CAN low. This needs a second firmware,
+  for the C6. The prototype keeps reading the pickup on the display's own
+  pins.
+- **A control board** in the head carries the four keys and the knob in place
+  of the printed switch plate, and plugs into the display's upper header.
+- **Socket labels**, from the rocker switch outward: SPN, Y, X.
+
+Still to be chosen for it: the C6 module, the CAN transceiver, the one-way
+device, the level shifting for 5 V scales, every connector, and the pins.
 
 ## Open items
 

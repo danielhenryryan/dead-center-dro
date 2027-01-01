@@ -13,6 +13,16 @@ and other machines can be added the same way.
 - Built by GitHub Actions on every push.
 - Check the footer against the assembled housing, and font sizes at arm's length.
 
+## Second version of the hardware (planned)
+
+- Carrier circuit boards with plug-in modules and connectors: a base board
+  (power, protection, an ESP32-C6 that reads the three sockets) and a control
+  board for the keys and knob.
+- Firmware for the ESP32-C6: spindle time-stamps and, later, scale counts,
+  sent to the display over CAN. The display can update it.
+- A second housing around those boards. The first housing stays as the
+  prototype.
+
 ## 0.3: Wi-Fi and updates
 
 - Phone setup network and on-device network list with on-screen keyboard.

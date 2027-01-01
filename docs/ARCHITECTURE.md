@@ -275,6 +275,9 @@ the unit is the practical route.
 
 - ESP-IDF with LVGL 9 and the board's support package.
 - Pickup pulses time-stamped by hardware capture, queued to the app task.
+  On the planned second version the capture happens in an ESP32-C6 on the
+  base board, which sends the time-stamps to the display over CAN; `core/`
+  sees the same microsecond time-stamps either way. Planned, not built.
 - Buttons and the knob read on GPIO with debounce; the knob through the pulse
   counter.
 - Updates from this repository's GitHub releases over HTTPS with certificate
