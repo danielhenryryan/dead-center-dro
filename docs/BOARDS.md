@@ -54,17 +54,17 @@ Sensor signals -> pull-up, series resistor, small capacitor
 | R1, R2 | 390 k and 22 k, 1 %, in series from the converter's output to U2's OVLO pin | Sets U2 to shut off when its input passes about 5.7 V, so a failed converter cannot put 9 V into the display. See "The over-voltage setting" below |
 | C1 | 100 uF, 16 V | On the 5 V rail |
 | D2 | 1N5817 | Between the 5 V rail and the C6 board's 5 V pin, so a computer's USB at the C6 board powers that board alone |
-| U3 | Waveshare ESP32-C6-DEV-KIT-N8-M, in two 16-pin sockets (J7 and J8 on the schematic) | Waveshare says its pinout matches Espressif's ESP32-C6-DevKitC-1, and the schematic uses Espressif's published pin order. The owner confirmed the rows are 22.86 mm apart, and sent Waveshare's own pinout drawing for this board, which agrees pin for pin |
+| U3 | Waveshare ESP32-C6-DEV-KIT-N8-M, soldered down by its own two rows of pins (J7 and J8 on the schematic), with no sockets | Waveshare says its pinout matches Espressif's ESP32-C6-DevKitC-1, and the schematic uses Espressif's published pin order. The owner confirmed the rows are 22.86 mm apart, and sent Waveshare's own pinout drawing for this board, which agrees pin for pin |
 | U4 | MCP2562 CAN transceiver, 8-pin DIP, in a socket | 5 V supply, with its VIO pin on 3.3 V so its logic matches the C6. STBY tied to ground |
 | JP1, R3 | 2-pin jumper with a 120 ohm resistor | CAN termination at the base end |
 | U5 | 74HC14, 14-pin DIP, in a socket, on 3.3 V | Six Schmitt-trigger inverters, one per socket signal. They invert; the firmware allows for it |
 | R4 to R15, C7 to C12 | Per signal: 4.7 k pull-up to 3.3 V, 10 k in series, 100 pF to ground | The pull-up suits an open-collector Hall sensor. The series resistor lets a 5 V scale output drive the 3.3 V buffer |
 | F2 to F4 | Resettable fuse, about 0.25 A hold, one per socket, with a 100 nF capacitor after each | Settles the open question of per-socket fuses. Part proposed: Bourns MF-R025 |
 | J9 | 8 pads for a pin header, not fitted | 3.3 V, ground and the six spare pins, for whatever comes later |
-| J3 | 4-pin JST-XH | 5 V, ground, CAN high, CAN low, by a four-core lead up the neck to the control board, which passes them on to the display |
+| J3 | 4-pin JST-XH, side-entry (S4B-XH-A), on the underside | 5 V, ground, CAN high, CAN low, by a four-core lead up the neck to the control board, which passes them on to the display |
 | J4, J5, J6 | 4-pin JST-XH | To the GX12 sockets SPN, Y and X. Pin 1 is 5 V, pin 2 ground, pins 3 and 4 the two signals, as on the prototype's sockets |
 
-### Where it goes (decided in outline, not yet proven)
+### Where it goes (decided; not yet proven in the housing's model)
 
 The base as it stands has no room for this board. Its inside is 24.4 mm
 high. Twelve magnet bosses cover most of the floor, with their lock nuts to
@@ -74,25 +74,63 @@ axis, and its stop lug sweeps out to 44 mm over all but the rear third. The
 sockets, the rocker and the trigger board fill the rear. What is left is a
 horseshoe about 25 mm wide and 13 mm high.
 
-The owner chose a taller base over a curved board:
+The owner chose a taller base over a curved board, and the extra height over
+a deeper base:
 
-- The base grows from 36 mm, by 9 mm as chosen. The magnets, the swivel and
-  the neck do not change. The board lies flat above the magnets' screws and
-  hangs from posts under the base's top, so every lead stays with the shell
-  when the bottom plate comes off.
+- The base grows from 36 mm to 48 mm. Its footprint, the magnets, the swivel
+  and the neck do not change.
+- The board lies flat, its underside 22.4 mm and its top 24.0 mm above the
+  lathe's lid: above the magnets' screws, the sockets' nuts, the rocker and
+  the trigger board. It hangs from six posts under the base's top, on M3
+  screws from below, so every lead stays with the shell when the bottom
+  plate comes off.
+- Above the board there is 6 mm under the brake ring, 11 mm under the stop
+  lug's sweep and 18 mm elsewhere. The layout keeps every part 0.8 mm under
+  those figures.
 - The C6 board is soldered to the base board by its own pins, with no
   sockets: on sockets it is too tall to pass under the stop lug and too wide
   to sit outside its sweep. The converter, the one-way board and both chips
   keep their sockets.
-- The lead connectors go on the board's underside as side-entry types, so
-  the board itself stands between the leads and the swivel's moving parts,
-  and the plugs can be reached with the bottom plate off.
+- The lead connectors stand upright on top, along the rear edge, each near
+  the socket or switch it goes to. Only the lead to the display (J3) is a
+  side-entry connector on the underside, pointing at the chimney's door.
+  This replaces the earlier plan of side-entry connectors underneath
+  throughout, which the extra height made unnecessary.
 
-Still to be proven in the housing's 3D model before anything is drawn for
-good: the board's outline, its posts, and room for every connector between
-the magnets' lock nuts. Worked by hand, 9 mm leaves well under a millimeter
-in places, and about 12 mm leaves clear room, so the final figure is to come
-from the model and lies between 45 and 48 mm overall.
+### Its layout (first pass, not ordered)
+
+`layout_base.py` in the boards folder writes the layout from the same list as
+the schematic, as the control board's script does.
+
+- Outline: the base's own D shape set in from the wall, 138 mm wide and
+  about 107 mm front to back, with a 43 mm hole in the middle for the brake's
+  screws and the chimney, and the rear corners cut back for the pillars.
+- Post holes, in millimeters from the swivel axis, x to the right and y to
+  the rear, seen from above: (47, -37.3), (-47, -37.3), (60, -27), (-60, -27),
+  (19.5, 38.5), (-19.5, 38.5).
+- The C6 board runs down the right side with its USB end to the rear. The
+  converter and the one-way board plug in down the left side, with the fuse
+  in front of them. The two chips, the sensor inputs' parts and the lead
+  connectors are along the rear.
+- Along the rear edge, left to right seen from above: J1 (9 V in), J2
+  (rocker), J4 (SPN), J5 (Y), J6 (X).
+- No part on top comes through under J3, which lies against the underside.
+- Tracks are 0.3 mm with 0.22 mm between them, and 1.0 mm for power. Ground
+  is filled copper on both sides.
+
+What was checked: the script's own check of every part's height against the
+room above it and of every pad's distance from the edge, and KiCad's
+design-rule check, which finds no unconnected pads, no shorts and no
+clearance or keep-out faults. It lists 54 notes about library links, 29
+about printed labels, and one pad joined to the filled copper by a single
+spoke, which is also joined by a track.
+
+What was not checked: anything in the housing's 3D model, which is the next
+step; the converter's pin order as it sits on its header (the layout assumes
+EN is the left pin, seen with the parts up and the pins nearest); the height
+of the fuse holder with a fuse in it, taken as 16 mm; and the plugs' room
+under the base's top, taken as 15 mm for an upright connector with its plug
+and leads. No files for the board maker have been written.
 
 ### ESP32-C6 pins (proposed)
 
@@ -286,8 +324,9 @@ spare. To be measured again on the second version's own bench.
 - How the plug-in boards are held against vibration: the DROK and LM73100
   boards each hang from one row of pins.
 - U2's cut-off, measured.
-- Where the boards mount, and their outlines, which the second housing then
-  follows.
+- Both boards in the housing's 3D model: posts, outlines and room for every
+  plug.
+- The fuse holder's height with a fuse in it.
 - The CAN message format and bit rate. The rules it must follow are proposed
   under "Second firmware".
 - The C6's flash layout.
