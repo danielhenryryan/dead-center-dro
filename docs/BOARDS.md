@@ -64,6 +64,36 @@ Sensor signals -> pull-up, series resistor, small capacitor
 | J3 | 4-pin JST-XH | 5 V, ground, CAN high, CAN low, by a four-core lead up the neck to the control board, which passes them on to the display |
 | J4, J5, J6 | 4-pin JST-XH | To the GX12 sockets SPN, Y and X. Pin 1 is 5 V, pin 2 ground, pins 3 and 4 the two signals, as on the prototype's sockets |
 
+### Where it goes (decided in outline, not yet proven)
+
+The base as it stands has no room for this board. Its inside is 24.4 mm
+high. Twelve magnet bosses cover most of the floor, with their lock nuts to
+about 15 mm and their screw ends to about 16.6 mm above the lathe's lid. The
+swivel's brake ring fills the middle from 18 mm up, out to 37 mm from the
+axis, and its stop lug sweeps out to 44 mm over all but the rear third. The
+sockets, the rocker and the trigger board fill the rear. What is left is a
+horseshoe about 25 mm wide and 13 mm high.
+
+The owner chose a taller base over a curved board:
+
+- The base grows from 36 mm, by 9 mm as chosen. The magnets, the swivel and
+  the neck do not change. The board lies flat above the magnets' screws and
+  hangs from posts under the base's top, so every lead stays with the shell
+  when the bottom plate comes off.
+- The C6 board is soldered to the base board by its own pins, with no
+  sockets: on sockets it is too tall to pass under the stop lug and too wide
+  to sit outside its sweep. The converter, the one-way board and both chips
+  keep their sockets.
+- The lead connectors go on the board's underside as side-entry types, so
+  the board itself stands between the leads and the swivel's moving parts,
+  and the plugs can be reached with the bottom plate off.
+
+Still to be proven in the housing's 3D model before anything is drawn for
+good: the board's outline, its posts, and room for every connector between
+the magnets' lock nuts. Worked by hand, 9 mm leaves well under a millimeter
+in places, and about 12 mm leaves clear room, so the final figure is to come
+from the model and lies between 45 and 48 mm overall.
+
 ### ESP32-C6 pins (proposed)
 
 Chosen to stay off the chip's strapping pins (GPIO4, 5, 8, 9, 15), its USB
