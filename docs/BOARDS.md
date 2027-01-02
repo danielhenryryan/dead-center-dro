@@ -45,10 +45,10 @@ Sensor signals -> pull-up, series resistor, small capacitor
 
 | Ref | Part | Notes |
 |---|---|---|
-| J1 | 2-pin JST-XH | 9 V in, from the PD trigger board, which stays on its strengthened posts so its socket still meets the cable's nipple. Same model as the prototype's; the owner has spares |
+| J1 | 2-pin JST-XH, side-entry (S2B-XH-A), on the underside | 9 V in, from the PD trigger board, which stays on its strengthened posts so its socket still meets the cable's nipple. Same model as the prototype's; the owner has spares |
 | F1 | Mini blade fuse, 2 A, in a board-mount holder | The prototype draws under 0.4 A here at its brightest and loudest. Holder proposed: Keystone 3568 |
 | D1 | P6KE18CA surge diode, across the 9 V line after the fuse | The converter is listed for 20 V at most, and a PD trigger board at fault could deliver that. Above about 17 V this diode conducts and takes the fuse with it. It has no polarity, so it cannot be fitted backward |
-| J2 | 2-pin JST-XH | Out to the rocker switch and back |
+| J2 | 2-pin JST-XH, side-entry (S2B-XH-A), on the underside | Out to the rocker switch and back |
 | U1 | DROK mini step-down board, fixed 5 V | 13.75 x 19.5 mm, 4.5 mm tall. Five pins in a row: EN, IN+, IN-, OUT-, OUT+. EN is left unconnected. Plugs into a 5-pin socket. Listed for 4.5 to 20 V in and about 2 A continuous. Its chip is not identified. The owner measured its pins at 2.54 mm apart |
 | U2 | Adafruit LM73100 ideal diode board (product 6359), in a 9-pin socket | Lets current out to the 5 V rail and none back. 25.4 x 17.78 mm. Its header, in order: VIN, GND, EN, OVLO, PG, PGTH, DVDT, IMON, VOUT (read from Adafruit's published board file). Only VIN, GND, OVLO and VOUT are used. Its screw terminals are left off. Chosen over Adafruit's LM66200 board because that chip cannot survive more than 6 V and has no cut-off |
 | R1, R2 | 390 k and 22 k, 1 %, in series from the converter's output to U2's OVLO pin | Sets U2 to shut off when its input passes about 5.7 V, so a failed converter cannot put 9 V into the display. See "The over-voltage setting" below |
@@ -62,7 +62,7 @@ Sensor signals -> pull-up, series resistor, small capacitor
 | F2 to F4 | Resettable fuse, about 0.25 A hold, one per socket, with a 100 nF capacitor after each | Settles the open question of per-socket fuses. Part proposed: Bourns MF-R025 |
 | J9 | 8 pads for a pin header, not fitted | 3.3 V, ground and the six spare pins, for whatever comes later |
 | J3 | 4-pin JST-XH, side-entry (S4B-XH-A), on the underside | 5 V, ground, CAN high, CAN low, by a four-core lead up the neck to the control board, which passes them on to the display |
-| J4, J5, J6 | 4-pin JST-XH | To the GX12 sockets SPN, Y and X. Pin 1 is 5 V, pin 2 ground, pins 3 and 4 the two signals, as on the prototype's sockets |
+| J4, J5, J6 | 4-pin JST-XH, side-entry (S4B-XH-A), on the underside | To the GX12 sockets SPN, Y and X. Pin 1 is 5 V, pin 2 ground, pins 3 and 4 the two signals, as on the prototype's sockets |
 
 ### Where it goes (decided; not yet proven in the housing's model)
 
@@ -91,11 +91,15 @@ a deeper base:
   sockets: on sockets it is too tall to pass under the stop lug and too wide
   to sit outside its sweep. The converter, the one-way board and both chips
   keep their sockets.
-- The lead connectors stand upright on top, along the rear edge, each near
-  the socket or switch it goes to. Only the lead to the display (J3) is a
-  side-entry connector on the underside, pointing at the chimney's door.
-  This replaces the earlier plan of side-entry connectors underneath
-  throughout, which the extra height made unnecessary.
+- Every lead connector is a side-entry type on the underside, so each plug
+  can be reached and pulled with the bottom plate off, and the board itself
+  stands between the leads and the swivel's moving parts. A first layout put
+  five of them upright on top along the rear edge; the housing's model
+  showed that none of those plugs could be reached once the board was
+  screwed in, so they were moved.
+- The board goes in before the sockets, the rocker and the trigger board,
+  because it cannot pass them. Taking the board out again means taking those
+  out first. Unplugging a lead does not.
 
 ### Its layout (first pass, not ordered)
 
@@ -112,25 +116,31 @@ the schematic, as the control board's script does.
   converter and the one-way board plug in down the left side, with the fuse
   in front of them. The two chips, the sensor inputs' parts and the lead
   connectors are along the rear.
-- Along the rear edge, left to right seen from above: J1 (9 V in), J2
-  (rocker), J4 (SPN), J5 (Y), J6 (X).
-- No part on top comes through under J3, which lies against the underside.
+- The three sensor connectors are in a row under the front of the board,
+  their mouths toward the center: J4 (SPN), J5 (Y), J6 (X) from left to
+  right seen from above, the same order as their sockets. J1 (9 V in) and J2
+  (rocker) are under the left side with their mouths toward the rear. J3
+  (display) is under the rear with its mouth toward the chimney.
+- No part on top comes through under a connector, which lies against the
+  underside, and no connector lies over the end of a magnet's screw.
+- Each connector is named in print on the underside.
 - Tracks are 0.3 mm with 0.22 mm between them, and 1.0 mm for power. Ground
   is filled copper on both sides.
 
 What was checked: the script's own check of every part's height against the
 room above it and of every pad's distance from the edge, and KiCad's
 design-rule check, which finds no unconnected pads, no shorts and no
-clearance or keep-out faults. It lists 54 notes about library links, 29
-about printed labels, and one pad joined to the filled copper by a single
-spoke, which is also joined by a track.
+clearance or keep-out faults. It lists 54 notes about library links and 24
+about printed labels. The schematic, now revision C for the connector
+types, was compared with KiCad's own netlist again: 52 parts, 42 nets, no
+differences.
 
-What was not checked: anything in the housing's 3D model, which is the next
-step; the converter's pin order as it sits on its header (the layout assumes
+What was not checked: this layout in the housing's 3D model, which is the
+next step (the first layout was, and fitted with nothing overlapping); the converter's pin order as it sits on its header (the layout assumes
 EN is the left pin, seen with the parts up and the pins nearest); the height
-of the fuse holder with a fuse in it, taken as 16 mm; and the plugs' room
-under the base's top, taken as 15 mm for an upright connector with its plug
-and leads. No files for the board maker have been written.
+of the fuse holder with a fuse in it, taken as 16 mm; and the depth of a
+side-entry connector below the board, taken as 7 mm. No files for the board
+maker have been written.
 
 ### ESP32-C6 pins (proposed)
 
