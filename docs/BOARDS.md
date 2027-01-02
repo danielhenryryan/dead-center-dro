@@ -64,7 +64,7 @@ Sensor signals -> pull-up, series resistor, small capacitor
 | J3 | 4-pin JST-XH, side-entry (S4B-XH-A), on the underside | 5 V, ground, CAN high, CAN low, by a four-core lead up the neck to the control board, which passes them on to the display |
 | J4, J5, J6 | 4-pin JST-XH, side-entry (S4B-XH-A), on the underside | To the GX12 sockets SPN, Y and X. Pin 1 is 5 V, pin 2 ground, pins 3 and 4 the two signals, as on the prototype's sockets |
 
-### Where it goes (decided; not yet proven in the housing's model)
+### Where it goes (decided; fitted in the housing's model, nothing built)
 
 The base as it stands has no room for this board. Its inside is 24.4 mm
 high. Twelve magnet bosses cover most of the floor, with their lock nuts to
@@ -111,7 +111,9 @@ the schematic, as the control board's script does.
   screws and the chimney, and the rear corners cut back for the pillars.
 - Post holes, in millimeters from the swivel axis, x to the right and y to
   the rear, seen from above: (47, -37.3), (-47, -37.3), (60, -27), (-60, -27),
-  (19.5, 38.5), (-19.5, 38.5).
+  (18.5, 38.5), (-19.5, 38.5). The two rear ones are not mirror images: the
+  right one is 1 mm nearer the middle, to stand 1.4 mm clear of the input
+  chip's socket.
 - The C6 board runs down the right side with its USB end to the rear. The
   converter and the one-way board plug in down the left side, with the fuse
   in front of them. The two chips, the sensor inputs' parts and the lead
@@ -135,12 +137,37 @@ about printed labels. The schematic, now revision C for the connector
 types, was compared with KiCad's own netlist again: 52 parts, 42 nets, no
 differences.
 
-What was not checked: this layout in the housing's 3D model, which is the
-next step (the first layout was, and fitted with nothing overlapping); the converter's pin order as it sits on its header (the layout assumes
-EN is the left pin, seen with the parts up and the pins nearest); the height
-of the fuse holder with a fuse in it, taken as 16 mm; and the depth of a
-side-entry connector below the board, taken as 7 mm. No files for the board
-maker have been written.
+In the housing's 3D model (second version's housing, base 48 mm): the board
+and its parts are drawn as blocks of each footprint and of the height the
+layout allows, with a 12 mm block beyond each connector's mouth for its plug
+and wires. Nothing overlaps as drawn. A look at 13 positions each of the
+swivel and the tilt found no clash; that is not an exact sweep. The tightest
+places, which are allowances and not hard parts where a plug's room is
+named:
+
+| Between | Gap |
+|---|---|
+| Display lead's plug room and the chimney | 1.2 mm |
+| Rocker lead's plug room and a magnet's lock nut | 1.2 mm |
+| 9 V lead's plug room and the trigger board's front edge | 1.4 mm |
+| Capacitor C6's top and the brake ring's edge | 1.4 mm |
+| Display lead's plug room and a brake screw's head | 1.6 mm |
+| Board and rocker | 2.6 mm |
+| Board and sockets | 3.0 mm |
+
+The 9 V connector's mouth is 13.6 mm from the trigger board, so its plug
+comes out with little to spare. It is the one to move if the board is laid
+out again.
+
+A socket's lead cannot have its plug fitted before the socket is in the
+shell: a 4-way plug does not pass a GX12 socket's hole or nut. Its contacts
+are crimped first and pushed into the plug afterward.
+
+What was not checked: the converter's pin order as it sits on its header
+(the layout assumes EN is the left pin, seen with the parts up and the pins
+nearest); the height of the fuse holder with a fuse in it, taken as 16 mm;
+and the depth of a side-entry connector below the board, taken as 7 mm. No
+files for the board maker have been written.
 
 ### ESP32-C6 pins (proposed)
 
@@ -334,8 +361,10 @@ spare. To be measured again on the second version's own bench.
 - How the plug-in boards are held against vibration: the DROK and LM73100
   boards each hang from one row of pins.
 - U2's cut-off, measured.
-- Both boards in the housing's 3D model: posts, outlines and room for every
-  plug.
+- The control board's plugs and the knob's lead, checked by hand in the
+  head once a board exists. In the model it sits 0.2 mm off the back shell's
+  posts as intended, with 3.5 mm from its display lead's plug room to the
+  touch panel.
 - The fuse holder's height with a fuse in it.
 - The CAN message format and bit rate. The rules it must follow are proposed
   under "Second firmware".
