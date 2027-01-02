@@ -33,7 +33,16 @@ typedef enum {
     DC_CTX_SETUP_CONTROLS,      /* waiting for each control to be tried */
     DC_CTX_SETUP_CONTROLS_DONE,
     DC_CTX_SETUP_WIFI,
-    DC_CTX_SETUP_WIFI_PHONE,
+    DC_CTX_WIFI_SEARCHING,
+    DC_CTX_WIFI_NONE,           /* the search found nothing, or failed */
+    DC_CTX_WIFI_LIST,
+    DC_CTX_WIFI_PASS_EMPTY,     /* typing a password: nothing typed yet */
+    DC_CTX_WIFI_PASS_SHORT,     /* too short to be a Wi-Fi password */
+    DC_CTX_WIFI_PASS,
+    DC_CTX_WIFI_JOINING,
+    DC_CTX_WIFI_FAILED,
+    DC_CTX_WIFI_REFUSED,        /* a network this unit cannot use */
+    DC_CTX_WIFI_JOINED,
     DC_CTX_SETUP_PICKUP,        /* waiting for pulses */
     DC_CTX_SETUP_PICKUP_REDO,   /* the same, opened later from the System screen */
     DC_CTX_SETUP_PICKUP_OK,

@@ -54,6 +54,7 @@ as the change, not later:
   input handling both come from it. Never give a control a function without a
   label there, or a label without a function. The one deliberate exception is
   the hidden full reset (MODE and MUTE held at power-on).
+- **A key that is held to keep stepping uses `dc_hold`**, never its own timing.
 - **Nothing about one machine goes in `core/` or `ui/`.** A machine's name,
   ranges, selector marks, lever names, chart values and the manual's notes
   live in its profile in `machines/`. Sentences stay in `ui/` and take the
@@ -74,6 +75,10 @@ as the change, not later:
 - **Words on screen**: plain shop language, American English, one instruction
   per sentence, and each fault says what to check. No state may rely on color
   alone.
+- **No obvious helper text.** Don't add a line that tells him what he would
+  expect anyway, such as "It will join by itself from now on."
+- **Touch works on anything the knob can pick.** Every row, option or key that
+  TURN and PUSH can select is also selected by touching it.
 - The Clausing's three speed ranges are from its manual, and its feed and
   thread chart is copied from the plate on the lathe. Cutting speeds for
   materials are not from either: treat any such number as a placeholder until
@@ -133,6 +138,7 @@ positively stopped.
 - Proven in the simulator and tests: the logic in `core/` and the screens so far,
   for the Clausing 1301 and for the two made-up example machines.
 - Not proven: anything on the display board or the lathe. `firmware/` so
-  far runs the screens, keys and knob on the board and saves its settings; no
-  pickup.
+  far runs the screens, keys and knob on the board, saves its settings,
+  and finds, joins and forgets Wi-Fi networks (tried by hand on one real
+  network), and there is no pickup.
   Say plainly what was and was not tested when reporting work.

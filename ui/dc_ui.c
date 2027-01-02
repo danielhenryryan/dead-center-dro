@@ -7,7 +7,6 @@
 
 dc_app_t *dc_ui_app;
 static uint64_t (*now_cb)(void);
-static bool wifi_connected;
 
 static int view = -1; /* which screen is built; see view_key() */
 static uint32_t boot_started_ms;
@@ -17,7 +16,7 @@ static lv_obj_t *header, *title, *status_dot, *status_text, *step_text, *icon_wi
 /* Footer */
 static lv_obj_t *footer, *key_label[4], *turn_tag, *turn_label, *turn_minus, *turn_plus, *push_tag, *push_label;
 /* System screen */
-static lv_obj_t *sys_pickup, *sys_signal;
+static lv_obj_t *sys_pickup, *sys_wifi, *sys_signal;
 
 /* ---- helpers ---------------------------------------------------------- */
 
@@ -113,13 +112,19 @@ static void build_header(void)
     lv_obj_align(step_text, LV_ALIGN_RIGHT_MID, -28, 0);
 }
 
+/* The steps drawn by dc_ui_wifi.c, and the choice that leads to them. */
+static bool wifi_step(dc_setup_step_t s)
+{
+    return s >= DC_SETUP_WIFI && s <= DC_SETUP_WIFI_JOIN;
+}
+
 static void update_header(void)
 {
     const dc_app_t *app = dc_ui_app;
     bool setup = app->phase == DC_PHASE_SETUP;
 
     const char *name = "SPINDLE SPEED";
-    if (setup) name = "SETUP";
+    if (setup) name = app->setup_single && wifi_step(app->setup_step) ? "WI-FI" : "SETUP";
     else if (app->screen == DC_SCREEN_FEEDS) name = "FEEDS & THREADS";
     else if (app->screen == DC_SCREEN_SYSTEM) name = "SYSTEM";
     dc_ui_text(title, name);
@@ -130,7 +135,7 @@ static void update_header(void)
         else lv_obj_remove_flag(run_only[i], LV_OBJ_FLAG_HIDDEN);
     }
     if (setup) {
-        static const uint8_t number[DC_SETUP_STEP_COUNT] = { 0, 1, 2, 2, 3, 4 };
+        static const uint8_t number[DC_SETUP_STEP_COUNT] = { 0, 1, 2, 2, 2, 2, 3, 4 };
         char buf[24];
         if (app->setup_single) buf[0] = 0;
         else if (number[app->setup_step] == 0) snprintf(buf, sizeof buf, "4 short steps");
@@ -160,7 +165,7 @@ static void update_header(void)
 
     dc_ui_text(icon_sound, app->settings.muted ? LV_SYMBOL_MUTE : LV_SYMBOL_VOLUME_MAX);
     dc_ui_color(icon_sound, app->settings.muted ? DC_COL_ORANGE : DC_COL_TEXT);
-    dc_ui_color(icon_wifi, wifi_connected ? DC_COL_TEXT : DC_COL_DIVIDER); /* dimmed, not a fault */
+    dc_ui_color(icon_wifi, app->wifi.connected ? DC_COL_TEXT : DC_COL_DIVIDER); /* dimmed, not a fault */
     dc_ui_text(units, app->settings.units == DC_UNITS_MM ? "MM" : "IN");
 }
 
@@ -283,10 +288,22 @@ static lv_obj_t *row(lv_obj_t *scr, int y, const char *name)
     return v;
 }
 
-/* The two rows the knob can pick sit in frames; the picked one is orange. */
+/* The rows the knob can pick sit in frames; the picked one is orange. */
 static lv_obj_t *sys_frame[DC_SYSTEM_CHOICES], *sys_setup, *sys_hint;
 static const lv_style_prop_t SYS_PROPS[] = { LV_STYLE_BG_COLOR, LV_STYLE_BORDER_COLOR, 0 };
 static lv_style_transition_dsc_t sys_fade;
+
+/* Touching a row does what turning the knob to it and pushing does. */
+static void choice_tapped(lv_event_t *e)
+{
+    int want = (int)(intptr_t)lv_event_get_user_data(e);
+    if (dc_app_context(dc_ui_app) != DC_CTX_SYSTEM) return;
+    /* One row a turn, however far the knob went. */
+    for (int i = 0; i < DC_SYSTEM_CHOICES && dc_ui_app->system_choice != want; i++) {
+        dc_ui_send(DC_IN_TURN, want > dc_ui_app->system_choice ? 1 : -1);
+    }
+    if (dc_ui_app->system_choice == want) dc_ui_send(DC_IN_PUSH, 0);
+}
 
 static lv_obj_t *choice_row(lv_obj_t *scr, int i, int y, const char *name)
 {
@@ -294,6 +311,8 @@ static lv_obj_t *choice_row(lv_obj_t *scr, int i, int y, const char *name)
     lv_obj_set_style_radius(sys_frame[i], 8, 0);
     lv_obj_set_style_border_width(sys_frame[i], 2, 0);
     lv_obj_set_style_transition(sys_frame[i], &sys_fade, 0);
+    lv_obj_add_flag(sys_frame[i], LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(sys_frame[i], choice_tapped, LV_EVENT_CLICKED, (void *)(intptr_t)i);
     lv_obj_t *n = dc_ui_label(scr, &dc_font_28, DC_COL_TEXT_2, name);
     lv_obj_set_pos(n, 56, y + 6);
     lv_obj_t *v = dc_ui_label(scr, &dc_font_38, DC_COL_TEXT, "");
@@ -304,36 +323,45 @@ static lv_obj_t *choice_row(lv_obj_t *scr, int i, int y, const char *name)
 static void build_system(lv_obj_t *scr)
 {
     lv_style_transition_dsc_init(&sys_fade, SYS_PROPS, lv_anim_path_ease_out, DC_ANIM_FOCUS_MS, 0, NULL);
-    lv_obj_t *v = row(scr, DC_BODY_Y + 22, "Version");
+    lv_obj_t *v = row(scr, DC_BODY_Y + 8, "Version");
     lv_label_set_text(v, DC_VERSION);
-    v = row(scr, DC_BODY_Y + 90, "Machine");
+    v = row(scr, DC_BODY_Y + 72, "Machine");
     lv_label_set_text(v, dc_ui_app->machine->name);
-    sys_signal = row(scr, DC_BODY_Y + 158, "Missed pulses");
-    sys_pickup = choice_row(scr, 0, DC_BODY_Y + 250, "Spindle pickup");
-    sys_setup = choice_row(scr, 1, DC_BODY_Y + 326, "First-time setup");
+    sys_signal = row(scr, DC_BODY_Y + 136, "Missed pulses");
+    sys_pickup = choice_row(scr, 0, DC_BODY_Y + 218, "Spindle pickup");
+    sys_wifi = choice_row(scr, 1, DC_BODY_Y + 290, "Wi-Fi");
+    lv_obj_set_width(sys_wifi, DC_SCREEN_W - 380 - 56);
+    lv_obj_set_height(sys_wifi, lv_font_get_line_height(&dc_font_38));
+    lv_label_set_long_mode(sys_wifi, LV_LABEL_LONG_DOT);
+    sys_setup = choice_row(scr, 2, DC_BODY_Y + 362, "First-time setup");
     sys_hint = dc_ui_label(scr, &dc_font_28, DC_COL_ORANGE, "");
-    lv_obj_set_pos(sys_hint, 56, DC_BODY_Y + 400);
+    lv_obj_set_pos(sys_hint, 56, DC_BODY_Y + 432);
 }
 
 static void update_system(void)
 {
     const dc_app_t *app = dc_ui_app;
-    char buf[64];
-    bool on;
+    char buf[64], name[DC_WIFI_NAME_MAX + 1];
     snprintf(buf, sizeof buf, "%u since power-up", (unsigned)app->reading.missed_total);
     dc_ui_text(sys_signal, buf);
 
-    on = app->system_choice == 0;
     if (app->settings.pickup_ppr == 1) snprintf(buf, sizeof buf, "1 magnet per turn");
     else if (app->settings.pickup_ppr) snprintf(buf, sizeof buf, "%u magnets per turn", (unsigned)app->settings.pickup_ppr);
     else snprintf(buf, sizeof buf, "Not set up");
     dc_ui_text(sys_pickup, buf);
     dc_ui_text(sys_setup, "Done");
-    if (!on) dc_ui_text(sys_hint, "Push the knob to run first-time setup again.");
+    dc_wifi_show_name(name, sizeof name, app->wifi.name);
+    if (!app->wifi.saved) snprintf(buf, sizeof buf, "Not set up");
+    else snprintf(buf, sizeof buf, app->wifi.connected ? "On %s" : "%s, not connected", name);
+    dc_ui_text(sys_wifi, buf);
+
+    if (app->system_choice == 1) dc_ui_text(sys_hint, app->wifi.saved ? "Push the knob to change the network, or to forget it."
+                                                                      : "Push the knob to choose a network.");
+    else if (app->system_choice == 2) dc_ui_text(sys_hint, "Push the knob to run first-time setup again.");
     else if (app->settings.pickup_ppr) dc_ui_text(sys_hint, "Push the knob to check the pickup again, or to forget it.");
     else dc_ui_text(sys_hint, "Push the knob to set the pickup up.");
     for (int i = 0; i < DC_SYSTEM_CHOICES; i++) {
-        on = app->system_choice == i;
+        bool on = app->system_choice == i;
         lv_obj_set_style_border_color(sys_frame[i], lv_color_hex(on ? DC_COL_ORANGE : DC_COL_DIVIDER), 0);
         lv_obj_set_style_bg_color(sys_frame[i], lv_color_hex(on ? DC_COL_ORANGE_BG : DC_COL_BG), 0);
     }
@@ -466,7 +494,9 @@ static void show_view(int key)
     lv_obj_t *scr = dc_ui_new_screen();
     if (key == 0) build_boot(scr);
     else if (key == 1) { build_reset(scr); update_reset(); }
-    else if (key < 20) dc_ui_setup_build(scr, (dc_setup_step_t)(key - 10));
+    else if (key >= 10 + DC_SETUP_WIFI_LIST && key <= 10 + DC_SETUP_WIFI_JOIN) {
+        dc_ui_wifi_build(scr, (dc_setup_step_t)(key - 10));
+    } else if (key < 20) dc_ui_setup_build(scr, (dc_setup_step_t)(key - 10));
     else if (key == 20 + DC_SCREEN_FEEDS) { build_feeds(scr); update_feeds(); }
     else if (key == 20 + DC_SCREEN_SYSTEM) build_system(scr);
     else dc_ui_spindle_build(scr);
@@ -498,11 +528,6 @@ void dc_ui_init(dc_app_t *app, uint64_t (*now_us)(void))
     show_view(view_key());
 }
 
-void dc_ui_set_wifi(bool connected)
-{
-    wifi_connected = connected;
-}
-
 void dc_ui_update(void)
 {
     if (dc_ui_app->phase == DC_PHASE_BOOT && lv_tick_elaps(boot_started_ms) >= DC_BOOT_MS) {
@@ -515,7 +540,8 @@ void dc_ui_update(void)
 
     update_header();
     update_footer();
-    if (key < 20) dc_ui_setup_update();
+    if (key >= 10 + DC_SETUP_WIFI_LIST && key <= 10 + DC_SETUP_WIFI_JOIN) dc_ui_wifi_update();
+    else if (key < 20) dc_ui_setup_update();
     else if (key == 20 + DC_SCREEN_SPINDLE) dc_ui_spindle_update();
     else if (key == 20 + DC_SCREEN_SYSTEM) update_system();
     else if (key == 20 + DC_SCREEN_FEEDS) update_feeds();

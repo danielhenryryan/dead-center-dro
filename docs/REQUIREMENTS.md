@@ -11,12 +11,13 @@ proven on the lathe yet.
 
 | Requirement | Status |
 |---|---|
-| On first power-up, a walk-through covers the controls, Wi-Fi and the spindle pickup | Done, except on-device password entry |
+| On first power-up, a walk-through covers the controls, Wi-Fi and the spindle pickup | Done |
 | Each step is one plain instruction, with a way back and a way to skip | Done |
 | Skipping the pickup is allowed (bench use); the unit offers setup when a pickup later starts pulsing | Done |
 | Setup can be run again from the System screen | Done |
-| Wi-Fi from a phone: the unit shows the three steps and moves on by itself | Screen done; the setup network itself is firmware work |
-| Wi-Fi typed in on the device (network list and on-screen keyboard) | Planned |
+| Wi-Fi is set up on the device: a list of networks and an on-screen keyboard, by knob or touch | Done. On the prototype, searching, an absent network, canceling, a wrong password (when the router gives no clear refusal, the screen says to check the password and the router), joining a real network, and joining it again after a power cut were tested |
+| The Wi-Fi network can be changed or forgotten from the System screen | Done. Forgetting a saved network was tested on the prototype |
+| Wi-Fi from a phone | Planned, for later |
 | A new axis scale is noticed when plugged in, and walks through its own setup | Planned with the axes. Design in [ARCHITECTURE](ARCHITECTURE.md#noticing-new-sensors) |
 
 ## 2. Dropout detection
@@ -37,7 +38,7 @@ proven on the lathe yet.
 | The bottom row names what each of the four buttons and the knob do right now | Done |
 | Labels sit directly above their controls, placed from the housing's dimensions | Done; to be confirmed on the assembled unit |
 | A control with no function shows a dash, and pressing it does nothing | Done; enforced by one shared table and a test |
-| Touch does the same things: tapping a label acts as that control | Done |
+| Touch does the same things: tapping a label acts as that control, and tapping any option the knob can select selects it | Done |
 | The knob's cell shows what turning does and what pushing does, separately | Done |
 
 ## 4. Remembers where it was
@@ -92,7 +93,7 @@ proven on the lathe yet.
 
 | Requirement | Status |
 |---|---|
-| A full reset erases every setting, so the next power-up starts with first-time setup | Done in logic; the firmware must also forget the Wi-Fi network |
+| A full reset erases every setting, so the next power-up starts with first-time setup | Done. Erasing a saved Wi-Fi network with it has not been tried on the prototype |
 | The full reset is hidden: switch on while holding MODE and MUTE, and keep holding for 6 seconds. It is not on any screen | Done |
 | The reset cannot happen by accident: the keys must already be down at power-on, a warning counts down, and letting go cancels | Done |
 | The spindle pickup's calibration is its magnets per turn: 8 for the standard collar, 1 to 16 settable for other rigs | Done |

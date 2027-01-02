@@ -1,4 +1,4 @@
-/* Dead Center firmware: bring-up step 6.
+/* Dead Center firmware: bring-up, with Wi-Fi.
  *
  * Runs the same core/ and ui/ as the simulator, on the board, with its keys and
  * knob, and keeps its settings in flash. There is no pickup yet. See
@@ -19,6 +19,7 @@
 #include "controls.h"
 #include "dc_ui.h"
 #include "storage.h"
+#include "wifi.h"
 
 #define FRAME_MS 16
 #define DISPLAY_STACK_BYTES (16 * 1024)
@@ -64,6 +65,7 @@ static void run_frame(lv_timer_t *timer)
     controls_event_t event;
     dc_app_keys_held(&s_app, controls_held(), now_us());
     while (controls_next(&event)) dc_app_input(&s_app, event.in, event.detents, event.at_us);
+    wifi_frame(&s_app.wifi);
     /* No pickup is wired, so whether one is plugged in is unknown. */
     dc_app_tick(&s_app, now_us(), DC_PRESENT_UNKNOWN);
     dc_ui_update();
@@ -142,6 +144,8 @@ void app_main(void)
     lv_timer_create(run_frame, FRAME_MS, NULL);
     lv_display_add_event_cb(display, frame_drawn, LV_EVENT_REFR_READY, NULL);
     bsp_display_unlock();
+
+    wifi_start(); /* after the screens, which never wait for it */
 
     vTaskDelay(pdMS_TO_TICKS(2000));
     if (!atomic_load(&s_lit)) ESP_LOGE(TAG, "The backlight is still off after 2 seconds");

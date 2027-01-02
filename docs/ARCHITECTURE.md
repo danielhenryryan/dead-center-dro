@@ -173,7 +173,7 @@ There are two different things to undo, and they are kept apart.
 **Full reset.** Switch the unit on while holding MODE and MUTE. After one
 second a warning appears and counts down; after six seconds every setting is
 back to its default and saved that way, and the platform is asked (through
-`wipe_wifi`) to forget the Wi-Fi network. Letting go at any point cancels. The
+`dc_wifi_take_request`) to forget the Wi-Fi network. Letting go at any point cancels. The
 keys only count if they are already down when the unit powers up, so it cannot
 be triggered while working. This is the one control function that is not in
 the soft-key table, on purpose: it is meant to be hidden. The platform must
@@ -230,6 +230,16 @@ The three timing numbers are at the top of `core/include/dc/dc_knob.h`. They
 were chosen without the real knob in hand; the owner tried them on the
 prototype and they worked.
 
+## Holding a key
+
+`dc_hold` repeats a key that is held down, for anything a key steps one at a
+time. The press is the first step. After half a second it repeats, first at
+about 3 a second, each gap an eighth shorter than the last, up to 10 a second.
+It stops when the key is let go or any other control is used. A late frame
+gives one step, never a burst. Deleting a password with MUTE is its only use so
+far. Any later one uses it too, so every held key feels the same. Values are
+set with the knob.
+
 ## Settings
 
 Stored as a 24-byte record: a marker, a format number, the machine's key, the
@@ -242,8 +252,41 @@ flash. On the board the record is one entry in ESP-IDF's key-value storage
 (NVS), which spreads the writes over its 52 KB. If that storage cannot be
 opened, the unit runs with the defaults and remembers nothing.
 
-Wi-Fi credentials are not part of this record. They will be kept by the
-ESP-IDF Wi-Fi driver in its own flash storage and never shown or logged.
+Wi-Fi credentials are not part of this record. See the next section.
+
+## Wi-Fi
+
+`core/src/dc_wifi.c` holds the list, the keyboard, what has been typed and how
+joining went. It touches no radio. It leaves one request at a time (search,
+join, cancel, forget), and the platform takes it, carries it out and answers.
+No answer within 20 seconds for a search, or 45 for joining, counts as a
+failure, so a dead radio can never leave a screen waiting.
+
+- **Keys.** Three sets of 40: small letters, capitals, symbols. The digits are
+  in all three. MODE is Back here as everywhere, and MUTE deletes,
+  on and on while it is held.
+- **Names are untrusted.** Anyone nearby can name a network anything. Names are
+  shown as data, with whatever is not plain text replaced. Hidden networks are
+  left out, and a name heard from several radios is listed once.
+- **What can be joined.** WPA2 and WPA3 with a password, and open networks.
+  Older kinds, and those that need a user name, are listed as "Can't be used".
+  A network chosen as protected is never joined if an open one takes its name.
+- **A wrong password keeps what was typed**, so one letter can be fixed. It is
+  cleared once the network is joined or the operator backs out.
+- **No answer may be the password too.** A router may go quiet instead of
+  refusing; the one it was tried on does either. So on a network with a password, no answer says to check the
+  password first, and leads back to the keys. If any of the three tries was
+  plainly refused, that is what is reported.
+
+On the board, `firmware/main/wifi.c` does the radio work on a task of its own,
+because one call can take seconds. It and LVGL's task only pass messages, and
+each answer carries its request's number, so a late one is dropped. The radio
+is a second chip, an ESP32-C6, and the saved network is in that chip's flash,
+kept by its Wi-Fi driver. A new network is tried from memory and written there
+only once it has given an address, so a failed try does not lose the old one.
+
+Espressif's library for that chip restarts the whole unit when the chip stops
+answering, and adds a debug command line on USB. Both are turned off.
 
 ## Noticing new sensors
 

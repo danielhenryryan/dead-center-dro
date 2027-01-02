@@ -80,6 +80,141 @@ static void walk_setup(bool with_pickup)
     press(DC_IN_PUSH); /* finish */
 }
 
+/* Four pretend networks answer the search: two with passwords, one open, one
+ * this unit cannot use. */
+static void found_networks(void)
+{
+    static const dc_wifi_net_t nets[] = {
+        { "Shop", -50, DC_WIFI_PASSWORD }, { "House", -58, DC_WIFI_PASSWORD },
+        { "Guest", -70, DC_WIFI_OPEN }, { "Plant", -80, DC_WIFI_UNSUPPORTED },
+    };
+    CHECK_EQ(dc_wifi_take_request(&app.wifi), DC_WIFI_REQ_SEARCH);
+    dc_wifi_found(&app.wifi, nets, 4);
+}
+
+/* Type with the knob alone, as someone would: change key set, turn, push. */
+static void type_with_knob(const char *text)
+{
+    for (; *text; text++) {
+        int set = app.wifi.key_set, key = -1;
+        for (int s = 0; s < DC_WIFI_KEY_SETS && key < 0; s++, set = (set + 1) % DC_WIFI_KEY_SETS) {
+            for (int k = 0; k < DC_WIFI_KEYS; k++) if (dc_wifi_key_char(set, k) == *text) { key = k; break; }
+            if (key >= 0) break;
+            press(DC_IN_MATL);
+        }
+        CHECK(key >= 0);
+        if (key != app.wifi.key) turn(key - (int)app.wifi.key);
+        press(DC_IN_PUSH);
+    }
+}
+
+static void wifi_from_the_system_screen(void)
+{
+    disk_len = 0;
+    power_on();
+    press(DC_IN_PUSH);
+    walk_setup(true);
+    press(DC_IN_MODE); press(DC_IN_MODE);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SYSTEM);
+    turn(1);
+    press(DC_IN_PUSH); /* nothing saved, so straight to the search */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_SEARCHING);
+    press(DC_IN_MODE); /* and straight back */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SYSTEM);
+
+    press(DC_IN_PUSH);
+    tick(21000000); /* no answer */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_NONE);
+    press(DC_IN_SET);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_SEARCHING);
+    found_networks();
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_LIST);
+
+    /* One it cannot use says so and goes back to the list. */
+    turn(10);
+    press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_REFUSED);
+    CHECK_EQ(dc_wifi_take_request(&app.wifi), DC_WIFI_REQ_NONE);
+    press(DC_IN_MODE);
+    turn(-10);
+    press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_PASS_EMPTY);
+
+    press(DC_IN_SET); /* too short: there is no Connect yet */
+    press(DC_IN_MUTE);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_PASS_EMPTY);
+    type_with_knob("Lathe 1");
+    press(DC_IN_SET);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_PASS_SHORT);
+    type_with_knob("3?");
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_PASS);
+    CHECK(strcmp(app.wifi.pass, "Lathe 13?") == 0);
+    CHECK(!app.settings.muted); /* MUTE deletes here; it does not mute */
+
+    /* Going back to look at the list does not lose it. */
+    press(DC_IN_MODE);
+    press(DC_IN_PUSH);
+    CHECK(strcmp(app.wifi.pass, "Lathe 13?") == 0);
+
+    press(DC_IN_SET);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_JOINING);
+    CHECK_EQ(dc_wifi_take_request(&app.wifi), DC_WIFI_REQ_JOIN);
+    press(DC_IN_MODE); /* cancel */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_PASS);
+    CHECK_EQ(dc_wifi_take_request(&app.wifi), DC_WIFI_REQ_CANCEL);
+    dc_wifi_join_ended(&app.wifi, DC_WIFI_JOINED); /* too late to count */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_PASS);
+
+    press(DC_IN_SET);
+    dc_wifi_join_ended(&app.wifi, DC_WIFI_BAD_PASSWORD);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_FAILED);
+    press(DC_IN_PUSH); /* back to the keys, with what was typed */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_PASS);
+    press(DC_IN_SET);
+    dc_wifi_join_ended(&app.wifi, DC_WIFI_NO_ANSWER);
+    press(DC_IN_PUSH); /* it may still be the password: back to the keys */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_PASS);
+    press(DC_IN_MUTE);
+    type_with_knob("!");
+    press(DC_IN_SET);
+    dc_wifi_join_ended(&app.wifi, DC_WIFI_NO_ADDRESS);
+    press(DC_IN_PUSH); /* the password was not the trouble: just try again */
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_JOINING);
+    CHECK(strcmp(app.wifi.pass, "Lathe 13!") == 0);
+    dc_wifi_join_ended(&app.wifi, DC_WIFI_JOINED);
+    CHECK_EQ(app.wifi.pass_len, 0);
+    CHECK_EQ(app.wifi.pass[0], 0);
+    press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SYSTEM);
+    CHECK(app.wifi.connected && strcmp(app.wifi.name, "Shop") == 0);
+
+    /* With one saved, it offers to change it or forget it. */
+    (void)dc_wifi_take_request(&app.wifi);
+    press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_WIFI);
+    press(DC_IN_MODE);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SYSTEM);
+    CHECK(app.wifi.saved);
+    press(DC_IN_PUSH);
+    turn(1);
+    press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_SYSTEM);
+    CHECK(!app.wifi.saved);
+    CHECK_EQ(dc_wifi_take_request(&app.wifi), DC_WIFI_REQ_FORGET);
+}
+
+/* Running setup again and choosing the second row keeps the saved network. */
+static void setup_again_keeps_the_network(void)
+{
+    disk_len = 0;
+    power_on();
+    dc_wifi_status(&app.wifi, "Shop", true);
+    press(DC_IN_PUSH);
+    walk_setup(true);
+    CHECK(app.wifi.saved);
+    CHECK_EQ(dc_wifi_take_request(&app.wifi), DC_WIFI_REQ_NONE);
+}
+
 static void first_power_on_runs_setup(void)
 {
     disk_len = 0;
@@ -102,13 +237,17 @@ static void first_power_on_runs_setup(void)
     press(DC_IN_PUSH);
     CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_WIFI);
 
-    /* Wi-Fi with a phone: the platform is asked to start the setup network. */
+    /* Choosing a network here, then going on to the pickup. */
     CHECK_EQ(app.wifi_choice, 0);
     press(DC_IN_PUSH);
-    CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_WIFI_PHONE);
-    CHECK(app.wifi_portal);
-    dc_app_wifi_result(&app, true);
-    CHECK(!app.wifi_portal);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_SEARCHING);
+    found_networks();
+    turn(2); /* the open one */
+    press(DC_IN_PUSH);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_JOINING);
+    dc_wifi_join_ended(&app.wifi, DC_WIFI_JOINED);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_JOINED);
+    press(DC_IN_PUSH);
     CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_PICKUP);
 
     /* The pickup step waits until all eight magnets have gone past. */
@@ -421,7 +560,8 @@ static void full_reset_at_power_on(void)
     CHECK(app.settings.setup_done);
     hold(DC_RESET_KEYS, 400);
     CHECK(app.reset_done);
-    CHECK(app.wipe_wifi);
+    CHECK_EQ(dc_wifi_take_request(&app.wifi), DC_WIFI_REQ_FORGET);
+    CHECK(!app.wifi.saved);
     CHECK(!app.settings.setup_done && !app.settings.muted);
     CHECK_EQ(app.settings.pickup_ppr, 0);
     CHECK_EQ(app.settings.target_rpm, 750);
@@ -502,7 +642,7 @@ static void setup_can_be_run_again(void)
     press(DC_IN_MODE);
     press(DC_IN_MODE);
     CHECK_EQ(dc_app_context(&app), DC_CTX_SYSTEM);
-    turn(1); /* down to "First-time setup" */
+    turn(1); turn(1); /* down to "First-time setup" */
     press(DC_IN_PUSH);
     CHECK_EQ(dc_app_context(&app), DC_CTX_SETUP_WELCOME);
     press(DC_IN_PUSH);
@@ -590,12 +730,65 @@ static void no_machine_named(void)
     CHECK(app.machine != NULL);
 }
 
+/* Hold MUTE for `ms`, a frame at a time, as the board does. */
+static void hold_mute(uint32_t ms)
+{
+    for (uint32_t t = 0; t < ms; t += 10) {
+        now += 10000;
+        dc_app_keys_held(&app, 1u << DC_IN_MUTE, now);
+    }
+}
+
+static void holding_mute_deletes_on(void)
+{
+    disk_len = 0;
+    power_on();
+    dc_app_boot_done(&app);
+    app.setup_step = DC_SETUP_WIFI_PASS;
+    for (int i = 0; i < 20; i++) press(DC_IN_PUSH);
+    CHECK_EQ(app.wifi.pass_len, 20);
+
+    /* A press takes one off, even if it is a slow one. */
+    press(DC_IN_MUTE);
+    hold_mute(400);
+    dc_app_keys_held(&app, 0, now);
+    hold_mute(3000); /* held again with no press seen: nothing */
+    CHECK_EQ(app.wifi.pass_len, 19);
+
+    press(DC_IN_MUTE);
+    hold_mute(500);
+    CHECK_EQ(app.wifi.pass_len, 17);
+
+    /* Another control ends it, though MUTE is still down. */
+    press(DC_IN_PUSH);
+    hold_mute(3000);
+    CHECK_EQ(app.wifi.pass_len, 18);
+
+    /* Tapped on the screen: no key is down, so it never repeats. */
+    press(DC_IN_MUTE);
+    for (int i = 0; i < 300; i++) { now += 10000; dc_app_keys_held(&app, 0, now); }
+    CHECK_EQ(app.wifi.pass_len, 17);
+
+    /* Held to the end, it stops at nothing and never turns into a mute. */
+    press(DC_IN_MUTE);
+    hold_mute(10000);
+    CHECK_EQ(app.wifi.pass_len, 0);
+    CHECK_EQ(dc_app_context(&app), DC_CTX_WIFI_PASS_EMPTY);
+    press(DC_IN_PUSH);
+    hold_mute(3000);
+    CHECK_EQ(app.wifi.pass_len, 1);
+    CHECK(!app.settings.muted);
+}
+
 int main(void)
 {
     machine = dc_machine_find("clausing-1301");
     CHECK(machine != NULL);
     if (!machine) TEST_END();
     first_power_on_runs_setup();
+    wifi_from_the_system_screen();
+    holding_mute_deletes_on();
+    setup_again_keeps_the_network();
     comes_back_on_the_last_screen();
     damaged_settings_fall_back_to_setup();
     a_pickup_plugged_in_later_is_noticed();

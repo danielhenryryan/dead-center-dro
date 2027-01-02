@@ -63,7 +63,10 @@ checksum. In the window:
 | `g`, Up / Down, `s` | Run the machine a little under its target (570 RPM on the Clausing), faster or slower, stop |
 | `m` | One magnet passes the pickup (turning the chuck by hand) |
 | `f`, `x`, `u` | Missed pulses, cut the signal, unplug the pickup |
-| `w`, `q` | Phone finished Wi-Fi setup, quit |
+| `q` | Quit |
+
+Its Wi-Fi networks are made up. The password `wrongpass` is refused and any other
+of 8 characters or more works.
 
 You can also click the bottom row of the screen, as you would touch it.
 

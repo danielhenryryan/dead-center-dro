@@ -269,13 +269,19 @@ Lower header, P1:
   (touch, audio), GPIO20 reads the battery, GPIO21 and GPIO22 are CAN,
   GPIO26 and GPIO27 are RS485, GPIO35 is the BOOT button, GPIO39 to GPIO44
   are the SD card.
+- The ESP32-C6 that does the Wi-Fi is on GPIO14 to GPIO17 (SDIO data 0 to 3),
+  GPIO18 (clock), GPIO19 (command) and GPIO54 (its reset). From Waveshare's own
+  Wi-Fi example for this board, and confirmed on the board on hand: the chip
+  answers there and finds networks. None of these reach a header.
 
 ## For the firmware
 
 - MODE and MUTE must be readable the moment the unit powers up, before the logo
   appears, since holding both at power-on asks for a full reset.
-- A full reset sets `wipe_wifi`; the firmware must then erase the stored Wi-Fi
-  network.
+- A full reset also erases the stored Wi-Fi network, which is in the ESP32-C6's
+  own flash. Erasing this chip's flash does not touch it.
+- The ESP32-C6 came with software too old to report its version. The library
+  here (ESP-Hosted 2.13.1) warns about it, but searching and failed joins work.
 - The build is set for v3.1 chips and newer, in `firmware/sdkconfig.defaults`.
   It boots on this board, over USB, and reports a v3.2 chip.
 - The boot log and our own messages come out on GPIO37 and GPIO38, which reach

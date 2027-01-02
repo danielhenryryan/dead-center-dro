@@ -14,7 +14,7 @@ Dead Center is a machine-shop instrument, not a general-purpose touchscreen dash
 - Easily readable numerical measurements from several feet away, including for operators with reduced visual acuity.
 - High contrast, stable digit positions, and an uncluttered information hierarchy.
 - All functionality accessible using the physical encoder and four buttons, including setup and firmware-update decisions.
-- Touchscreen interaction limited to optional setup conveniences; never required for normal operation.
+- Touch is never required, but every option the knob can select can also be selected by touching it.
 - Subtle, purposeful animation that does not disguise or delay live machine measurements.
 - A consistent visual identity matching the blue-gray enclosure, dark control panel, and copper-orange encoder.
 
@@ -64,10 +64,10 @@ Use color alongside text and symbols. A warning or status must never depend on c
 
 | Control | Behavior |
 |---|---|
-| MODE | Cycle operating screens. When editing, cancel; when a settings dialog is open, return to the prior screen. In Wi-Fi password entry, backspace. |
+| MODE | Cycle operating screens. When editing, cancel; when a settings dialog is open, return to the prior screen. In Wi-Fi setup, back. |
 | MATL | Open material selection directly in the speeds-and-feeds screen. In Wi-Fi password entry, switch to the next set of keys. |
 | SET | Open contextual actions for the current screen or focused readout. In Wi-Fi password entry, connect. Held for 3 s in the update dialog with no sensor, authorize a bench install. |
-| MUTE | Toggle audible notifications independently of visual warnings. |
+| MUTE | Toggle audible notifications independently of visual warnings. In Wi-Fi password entry, delete; held, keep deleting. |
 | Encoder turn | Navigate between fields/readouts or adjust a value when explicitly in editing mode. |
 | Encoder push | Select, edit, confirm, or save. |
 
@@ -169,10 +169,10 @@ The browser prototype simulates updates; it does not access GitHub or change rea
 
 ### F. Wi-Fi setup
 
-Wi-Fi is needed only for firmware updates; every measurement works without it, so a missing connection is shown dimmed, not as a fault. Opened from the Wi-Fi row of the System screen, setup offers two paths:
+Wi-Fi is needed only for firmware updates; every measurement works without it, so a missing connection is shown dimmed, not as a fault. It is part of first-time setup, and opens from the Wi-Fi row of the System screen. There are two paths; only the first is built:
 
-1. **On the device.** Choose network lists scanned networks with signal strength and whether each is secured. A secured network opens password entry: an on-screen keyboard in four key sets (abc, ABC, 123, symbols). TURN moves the highlight, PUSH types, MATL switches key set, MODE backspaces (or backs out when empty), SET connects. Keys can also be tapped, since touch is allowed for setup. The password is shown in clear with a character count, and anything under 8 characters is rejected before connecting.
-2. **From a phone.** The device starts its own network, DeadCenter-Setup, and shows three steps: join that network, open 192.168.4.1, then pick the shop network and enter its password there.
+1. **On the device.** Choose a network lists the networks in reach, strongest first, with signal strength in words and whether each needs a password. A secured network opens password entry: an on-screen keyboard in three key sets (abc, ABC, symbols), with the digits in all three. TURN moves the highlight, PUSH types, MATL switches key set, MUTE deletes (held, it keeps deleting, slowly at first and then up to 10 a second), MODE goes back, SET connects. Keys can also be tapped. The password is shown in clear with a character count, and anything under 8 characters is rejected before connecting.
+2. **From a phone (later).** The device starts its own network, DeadCenter-Setup, and shows three steps: join that network, open 192.168.4.1, then pick the shop network and enter its password there.
 
 The menu also offers Forget this network. Results are stated in words: joining, connected, or why it failed. The prototype simulates scanning and joining; any password of 8 or more characters succeeds.
 
@@ -239,7 +239,7 @@ The self-contained HTML prototype renders the 1024 × 600 device display within 
 - Test all physical-button flows, failure cases, audible notification behavior, and the signed firmware-update/recovery process.
 - Confirm the three speed-range spans and their names on the machine, and tune the rule that picks between overlapping ranges.
 - Choose the displayed axis resolution once the scales are selected.
-- Implement Wi-Fi provisioning (on-device entry and the phone setup network), including where credentials are stored.
+- Implement the phone setup network for Wi-Fi. On-device entry is done.
 - Confirm that the enclosure's buttons and encoder line up under the soft-key footer.
 - Set the dedication text, the idle-dimming level and the default idle time.
 

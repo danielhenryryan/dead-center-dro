@@ -19,6 +19,10 @@
 #include <string.h>
 #include <time.h>
 
+#if LV_USE_SDL
+#include LV_SDL_INCLUDE_PATH
+#endif
+
 #ifndef DC_MACHINE
 #define DC_MACHINE "clausing-1301" /* the machine this build is for; set with -DDC_MACHINE=id */
 #endif
@@ -93,15 +97,49 @@ static void lathe_run(uint32_t ms)
     }
 }
 
+/* ---- pretend Wi-Fi: made-up networks; "wrongpass" is refused ------------- */
+
+static uint64_t wifi_answer_at;
+static dc_wifi_request_t wifi_doing;
+
+static void wifi_run(void)
+{
+    static const dc_wifi_net_t nets[] = {
+        { "Machine Shop", -48, DC_WIFI_PASSWORD }, { "Farmhouse", -63, DC_WIFI_PASSWORD },
+        { "Farmhouse Guest", -66, DC_WIFI_OPEN },  { "Barn Camera", -71, DC_WIFI_PASSWORD },
+        { "Feed Store Office", -79, DC_WIFI_UNSUPPORTED }, { "Neighbor", -84, DC_WIFI_PASSWORD },
+        { "Neighbor 5G", -88, DC_WIFI_PASSWORD },
+    };
+    dc_wifi_request_t r = dc_wifi_take_request(&app.wifi);
+    if (r != DC_WIFI_REQ_NONE) {
+        wifi_doing = r;
+        wifi_answer_at = clock_us + 1800000;
+    }
+    if (wifi_doing == DC_WIFI_REQ_NONE || clock_us < wifi_answer_at) return;
+    if (wifi_doing == DC_WIFI_REQ_SEARCH) dc_wifi_found(&app.wifi, nets, sizeof nets / sizeof nets[0]);
+    if (wifi_doing == DC_WIFI_REQ_JOIN) {
+        dc_wifi_join_ended(&app.wifi, strcmp(app.wifi.pass, "wrongpass") == 0 ? DC_WIFI_BAD_PASSWORD : DC_WIFI_JOINED);
+    }
+    wifi_doing = DC_WIFI_REQ_NONE;
+}
+
 /* MODE and MUTE held down until this time, to try the full reset. */
 static uint64_t reset_keys_until;
+
+/* MUTE is held down in the window, which has to ask for it: key repeat there
+ * sends the press again and again, and the real key does not. */
+static bool mute_down;
 
 /* Move everything forward by `ms`. */
 static void advance(uint32_t ms)
 {
     clock_us += (uint64_t)ms * 1000;
-    dc_app_keys_held(&app, clock_us < reset_keys_until ? DC_RESET_KEYS : 0, clock_us);
+#if LV_USE_SDL
+    if (mute_down) mute_down = SDL_GetKeyboardState(NULL)[SDL_SCANCODE_4] != 0;
+#endif
+    dc_app_keys_held(&app, clock_us < reset_keys_until ? DC_RESET_KEYS : mute_down ? 1u << DC_IN_MUTE : 0, clock_us);
     lathe_run(ms);
+    wifi_run();
     dc_app_tick(&app, clock_us, lathe.presence);
     dc_ui_update();
     lv_timer_handler();
@@ -172,6 +210,21 @@ static void magnets(int count)
     }
 }
 
+/* Type with the knob: change key set, turn to the key, push. */
+static void type(const char *text)
+{
+    for (; *text; text++) {
+        for (int k = 0, sets = 0; sets < DC_WIFI_KEY_SETS;) {
+            if (dc_wifi_key_char(app.wifi.key_set, k) == *text) {
+                if (k != app.wifi.key) turn(k - (int)app.wifi.key);
+                press(DC_IN_PUSH);
+                break;
+            }
+            if (++k == DC_WIFI_KEYS) { k = 0; sets++; press(DC_IN_MATL); }
+        }
+    }
+}
+
 static void start_app(void)
 {
     dc_app_init(&app, machine, &store, clock_us);
@@ -194,8 +247,17 @@ static int play_script(void)
     press(DC_IN_MATL); press(DC_IN_MUTE); turn(1); press(DC_IN_PUSH);
     shot("setup-controls-done");
     press(DC_IN_PUSH); shot("setup-wifi");
-    press(DC_IN_PUSH); shot("setup-wifi-phone");
-    dc_app_wifi_result(&app, true); dc_ui_set_wifi(true);
+    press(DC_IN_PUSH); shot("wifi-searching");
+    run(2000); shot("wifi-networks");
+    press(DC_IN_PUSH); type("wro"); shot("wifi-password");
+    type("ngpass"); press(DC_IN_SET); shot("wifi-connecting");
+    run(2000); shot("wifi-wrong-password");
+    press(DC_IN_PUSH); press(DC_IN_SET);
+    dc_wifi_join_ended(&app.wifi, DC_WIFI_NO_ANSWER);
+    run(100); shot("wifi-no-answer");
+    press(DC_IN_PUSH); press(DC_IN_MATL); press(DC_IN_MATL); turn(5); press(DC_IN_PUSH); shot("wifi-password-symbols");
+    press(DC_IN_SET); run(2000); shot("wifi-connected");
+    press(DC_IN_PUSH);
     /* Part of a turn by hand, then the rest of it. */
     int collar = machine->pickup_magnets, part = collar > 3 ? 3 : collar - 1;
     run(100); magnets(part); shot("setup-pickup");
@@ -232,6 +294,8 @@ static int play_script(void)
         press(DC_IN_SET);
     }
     press(DC_IN_MODE); shot("system");
+    turn(1); press(DC_IN_PUSH); shot("wifi-change-or-forget");
+    press(DC_IN_MODE);
 
     /* A unit whose pickup was skipped during setup, then plugged in later. */
     lathe.want = 0; lathe.rpm = 0;
@@ -273,7 +337,10 @@ static void on_key(lv_event_t *e)
     case '1': dc_app_input(&app, DC_IN_MODE, 0, clock_us); break;
     case '2': dc_app_input(&app, DC_IN_MATL, 0, clock_us); break;
     case '3': dc_app_input(&app, DC_IN_SET, 0, clock_us); break;
-    case '4': dc_app_input(&app, DC_IN_MUTE, 0, clock_us); break;
+    case '4':
+        if (!mute_down) dc_app_input(&app, DC_IN_MUTE, 0, clock_us);
+        mute_down = true;
+        break;
     case LV_KEY_LEFT:  dc_app_input(&app, DC_IN_TURN, -1, clock_us); break;
     case LV_KEY_RIGHT: dc_app_input(&app, DC_IN_TURN, 1, clock_us); break;
     case LV_KEY_ENTER:
@@ -286,7 +353,6 @@ static void on_key(lv_event_t *e)
     case 'x': lathe.cut = !lathe.cut; break;
     case 'f': lathe.flaky = !lathe.flaky; break;
     case 'u': lathe.presence = lathe.presence == DC_PRESENT_NO ? DC_PRESENT_YES : DC_PRESENT_NO; break;
-    case 'w': dc_app_wifi_result(&app, true); dc_ui_set_wifi(true); break;
     case 'q': quit = true; break;
     default: break;
     }
@@ -294,7 +360,7 @@ static void on_key(lv_event_t *e)
 
 static int open_window(void)
 {
-    char help[640];
+    char help[800];
     lv_sdl_window_create(DC_SCREEN_W, DC_SCREEN_H);
     lv_sdl_mouse_create();
     lv_indev_t *keys = lv_sdl_keyboard_create();
@@ -313,7 +379,8 @@ static int open_window(void)
              "             (or click the bottom row of the screen)\n"
              "  Machine    g run at %.0f   Up/Down faster or slower   s stop   m one magnet by hand\n"
              "  Faults     f missed pulses on/off   x cut the signal on/off   u unplug/plug the pickup\n"
-             "  Other      w phone finished Wi-Fi setup   q quit",
+             "  Wi-Fi      made-up networks; the password wrongpass is refused, any other works\n"
+             "  Other      q quit",
              machine->name, run_speed());
     puts(help);
 

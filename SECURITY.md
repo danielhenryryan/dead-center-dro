@@ -33,8 +33,12 @@ These are design commitments for the firmware as it is written.
 - **Stored data is untrusted.** Settings read from flash are checked for
   format, checksum and range, and rejected whole on any fault. (Done.)
 - **Wi-Fi credentials** stay in the Wi-Fi driver's flash storage. They are
-  never logged, displayed after entry, or sent anywhere.
-- **The phone setup network** runs only while the setup screen is open. It will
+  never logged, displayed after entry, or sent anywhere. (Done.) The password
+  shows while it is typed, and is cleared from the screen's memory once the
+  network is joined or the operator backs out. The flash is not encrypted, so
+  someone who takes the unit apart could read it. Forgetting the network erases
+  the record, but flash can hold an old copy until it reuses the space.
+- **The phone setup network** (planned) runs only while the setup screen is open. It will
   be protected with a password shown on the unit's screen, so the shop Wi-Fi
   password is not typed over an open network.
 - **Updates** come only from this repository's releases, over HTTPS with

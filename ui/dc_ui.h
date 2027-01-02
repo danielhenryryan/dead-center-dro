@@ -19,9 +19,6 @@ void dc_ui_init(dc_app_t *app, uint64_t (*now_us)(void));
  * lv_timer_handler(). */
 void dc_ui_update(void);
 
-/* Tell the interface whether Wi-Fi is connected (for the header icon). */
-void dc_ui_set_wifi(bool connected);
-
 #ifdef __cplusplus
 }
 #endif

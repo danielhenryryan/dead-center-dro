@@ -73,7 +73,7 @@ if command -v cppcheck >/dev/null 2>&1; then
     echo "== Static analysis (cppcheck)"
     cppcheck --quiet --std=c11 --enable=warning,portability,performance --inline-suppr \
         --error-exitcode=1 --suppress=missingIncludeSystem --suppress=missingInclude \
-        -I core/include core/src ui/dc_ui.c ui/dc_ui_spindle.c ui/dc_ui_setup.c sim/main.c tests || failed=1
+        -I core/include core/src ui/dc_ui.c ui/dc_ui_spindle.c ui/dc_ui_setup.c ui/dc_ui_wifi.c sim/main.c tests || failed=1
 else
     echo "== cppcheck not installed; skipped"
 fi

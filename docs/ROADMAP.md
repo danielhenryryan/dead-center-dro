@@ -27,7 +27,9 @@ and other machines can be added the same way.
 
 ## 0.3: Wi-Fi and updates
 
-- Phone setup network and on-device network list with on-screen keyboard.
+- On-device network list with on-screen keyboard (done, and tested on the
+  prototype with a real network).
+- Phone setup network, later.
 - Updates from GitHub releases with signature check and roll-back.
 - System screen: units, idle dimming, Wi-Fi, update.
 

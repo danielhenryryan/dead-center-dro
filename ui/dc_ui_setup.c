@@ -10,7 +10,7 @@
 static dc_setup_step_t built;
 static lv_obj_t *heading, *body;
 static lv_obj_t *chip[6], *chip_text[6];   /* controls step */
-static lv_obj_t *option[DC_WIFI_CHOICES];  /* Wi-Fi step */
+static lv_obj_t *option[DC_WIFI_CHOICES], *option_text[DC_WIFI_CHOICES], *option_note[DC_WIFI_CHOICES]; /* Wi-Fi step */
 static lv_obj_t *dot[DC_PICKUP_MAGNETS_MAX], *count; /* pickup step */
 
 static const lv_style_prop_t FADE_PROPS[] = { LV_STYLE_BG_COLOR, LV_STYLE_BORDER_COLOR, 0 };
@@ -102,22 +102,11 @@ void dc_ui_setup_build(lv_obj_t *scr, dc_setup_step_t step)
             lv_obj_set_style_transition(option[i], &fade, 0);
             lv_obj_add_flag(option[i], LV_OBJ_FLAG_CLICKABLE);
             lv_obj_add_event_cb(option[i], option_tapped, LV_EVENT_CLICKED, (void *)(intptr_t)i);
-            lv_obj_t *l = dc_ui_label(option[i], &dc_font_38, DC_COL_TEXT,
-                                      i == 0 ? "Set it up with a phone" : "Skip for now");
-            lv_obj_align(l, LV_ALIGN_LEFT_MID, 24, -2);
-            lv_obj_t *s = dc_ui_label(option[i], &dc_font_22, DC_COL_TEXT_2,
-                                      i == 0 ? "About a minute" : "You can do it later");
-            lv_obj_align(s, LV_ALIGN_RIGHT_MID, -24, 0);
+            option_text[i] = dc_ui_label(option[i], &dc_font_38, DC_COL_TEXT, "Choose a network");
+            lv_obj_set_size(option_text[i], 600, lv_font_get_line_height(&dc_font_38)); /* network names can be long */
+            lv_label_set_long_mode(option_text[i], LV_LABEL_LONG_DOT);
+            option_note[i] = dc_ui_label(option[i], &dc_font_22, DC_COL_TEXT_2, "You'll need its password");
         }
-        break;
-
-    case DC_SETUP_WIFI_PHONE:
-        lv_label_set_text(heading, "Use your phone");
-        numbered(scr, top + 96, 1, "In the phone's Wi-Fi settings, join the network DeadCenter-Setup.");
-        numbered(scr, top + 166, 2, "In the phone's web browser, go to 192.168.4.1");
-        numbered(scr, top + 236, 3, "Pick the shop's Wi-Fi network there and type its password.");
-        paragraph(scr, top + 330, &dc_font_28, DC_COL_ORANGE,
-                  "Waiting for the phone. This screen moves on by itself when it's done.");
         break;
 
     case DC_SETUP_PICKUP:
@@ -146,7 +135,7 @@ void dc_ui_setup_build(lv_obj_t *scr, dc_setup_step_t step)
         body = paragraph(scr, top + 90, &dc_font_38, DC_COL_TEXT, "");
         paragraph(scr, top + 210, &dc_font_28, DC_COL_TEXT_2,
                   "MODE moves between screens. The bottom row always says what each control does. "
-                  "To come back here, press SET on the System screen.");
+                  "To come back here, choose First-time setup on the System screen.");
         paragraph(scr, top + 330, &dc_font_38, DC_COL_ORANGE, "Push the knob to finish.");
         break;
     }
@@ -157,7 +146,7 @@ void dc_ui_setup_update(void)
 {
     const dc_app_t *app = dc_ui_app;
     if (app->phase != DC_PHASE_SETUP || app->setup_step != built) return;
-    char buf[64], ready[96];
+    char buf[64], ready[96], name[DC_WIFI_NAME_MAX + 1];
 
     switch (built) {
     case DC_SETUP_CONTROLS: {
@@ -165,7 +154,7 @@ void dc_ui_setup_update(void)
         static const uint8_t bit[6] = { DC_IN_MODE, DC_IN_MATL, DC_IN_SET, DC_IN_MUTE, DC_IN_TURN, DC_IN_PUSH };
         bool all = app->controls_seen == DC_CONTROLS_ALL;
         dc_ui_text(heading, all ? "All six work" : "Try each control once");
-        dc_ui_text(body, all ? "Push the knob to go on."
+        dc_ui_text(body, all ? "Push the knob to continue."
                              : "Press the four buttons, then turn the knob and push it. "
                                "Each one lights up here when it works.");
         dc_ui_color(body, all ? DC_COL_ORANGE : DC_COL_TEXT_2);
@@ -180,7 +169,16 @@ void dc_ui_setup_update(void)
         break;
     }
     case DC_SETUP_WIFI:
+        /* The second row depends on whether a network is already saved. */
+        dc_wifi_show_name(name, sizeof name, app->wifi.name);
+        if (!app->wifi.saved) snprintf(buf, sizeof buf, "Skip for now");
+        else snprintf(buf, sizeof buf, app->setup_single ? "Forget %s" : "Keep %s", name);
+        dc_ui_text(option_text[1], buf);
+        dc_ui_text(option_note[1], !app->wifi.saved ? "You can do it later"
+                                   : app->setup_single ? "Erases its password" : "");
         for (int i = 0; i < DC_WIFI_CHOICES; i++) {
+            lv_obj_align(option_text[i], LV_ALIGN_LEFT_MID, 24, -2);
+            lv_obj_align(option_note[i], LV_ALIGN_RIGHT_MID, -24, 0);
             bool on = app->wifi_choice == i;
             lv_obj_set_style_border_color(option[i], lv_color_hex(on ? DC_COL_ORANGE : DC_COL_DIVIDER), 0);
             lv_obj_set_style_bg_color(option[i], lv_color_hex(on ? DC_COL_ORANGE_BG : DC_COL_SURFACE), 0);
@@ -191,8 +189,8 @@ void dc_ui_setup_update(void)
         unsigned seen = app->pickup_seen > want ? want : app->pickup_seen;
         bool ok = seen >= want;
         dc_ui_text(heading, ok ? "The pickup is working" : "Check the spindle pickup");
-        snprintf(buf, sizeof buf, want == 1 ? "The magnet was seen. Push the knob to go on."
-                                            : "All %u magnets were seen. Push the knob to go on.", want);
+        snprintf(buf, sizeof buf, want == 1 ? "The magnet was seen. Push the knob to continue."
+                                            : "All %u magnets were seen. Push the knob to continue.", want);
         dc_ui_text(body, ok ? buf : "This checks that every magnet on the collar is being read.");
         dc_ui_color(body, ok ? DC_COL_ORANGE : DC_COL_TEXT_2);
         for (unsigned i = 0; i < DC_PICKUP_MAGNETS_MAX; i++) {

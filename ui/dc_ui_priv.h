@@ -56,5 +56,7 @@ void dc_ui_spindle_build(lv_obj_t *scr);
 void dc_ui_spindle_update(void);
 void dc_ui_setup_build(lv_obj_t *scr, dc_setup_step_t step);
 void dc_ui_setup_update(void);
+void dc_ui_wifi_build(lv_obj_t *scr, dc_setup_step_t step);
+void dc_ui_wifi_update(void);
 
 #endif

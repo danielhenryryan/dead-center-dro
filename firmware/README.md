@@ -140,7 +140,36 @@ what was and was not seen working.
    they arrive over CAN from a second chip in the base (see "The second
    version" in `docs/HARDWARE.md`).
 
-Wi-Fi, updates and sound come after 0.2; see the roadmap.
+Updates and sound come after 0.2; see the roadmap.
+
+## Wi-Fi
+
+`main/wifi.c` runs the radio, which is the board's ESP32-C6. See "Wi-Fi" in
+`docs/ARCHITECTURE.md` for how, and `docs/HARDWARE.md` for its wiring.
+
+Tested on the prototype by a temporary self-test, from the log:
+
+- The radio is up about 3 seconds after the screens, which do not wait for it.
+- Four searches took 2.5 seconds each.
+- Joining a made-up network ended as "not found" after three tries, in 7
+  seconds. Canceling part way, then searching again, worked.
+- Frames were never more than 20 ms apart through all of it.
+- With the Wi-Fi chip held in reset during a search, the unit kept running and
+  the search ended as failed after 20 seconds. Whether Wi-Fi comes
+  back without a restart was not tested.
+- The made-up name and password were nowhere in the log.
+
+Tested on the prototype by hand, with one real network: the right password
+connected, the unit joined again by itself after a power cut, and the saved
+network could be forgotten. A wrong password did not connect. The same router
+does not always say that the password is wrong. Once, the three tries ended with
+reasons 39 (timeout), 205 (connection failed) and 2 (authentication expired), 22
+seconds in all. A weak signal may end the same way, so the screen then says to
+check the password first, and the router second. Another time the password was
+plainly refused, and the screen said it was incorrect.
+
+**Not tested yet:** a full reset with a network saved, and a second kind of
+router.
 
 ## Rules that apply here
 
@@ -155,6 +184,8 @@ Wi-Fi, updates and sound come after 0.2; see the roadmap.
   prototype. Settings are only written a second after the last change, so it
   does no harm to the keys. The pickup input (step 8) must not lose pulses or
   their times to it.
+- **Never log a network's name or password**, and keep the library's own line
+  that does so turned off (`wifi_start` in `main/wifi.c`).
 - All behavior stays in `core/`. This folder decides nothing.
 - Never guess a pin. If `docs/HARDWARE.md` says Open or Proposed, ask the owner.
 - When something about the board is learned here, write it into

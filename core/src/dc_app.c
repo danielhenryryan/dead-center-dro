@@ -67,7 +67,19 @@ dc_context_t dc_app_context(const dc_app_t *app)
         case DC_SETUP_WELCOME:    return DC_CTX_SETUP_WELCOME;
         case DC_SETUP_CONTROLS:   return app->controls_seen == DC_CONTROLS_ALL ? DC_CTX_SETUP_CONTROLS_DONE : DC_CTX_SETUP_CONTROLS;
         case DC_SETUP_WIFI:       return DC_CTX_SETUP_WIFI;
-        case DC_SETUP_WIFI_PHONE: return DC_CTX_SETUP_WIFI_PHONE;
+        case DC_SETUP_WIFI_LIST:
+            if (app->wifi.search == DC_WIFI_SEARCHING) return DC_CTX_WIFI_SEARCHING;
+            return app->wifi.count ? DC_CTX_WIFI_LIST : DC_CTX_WIFI_NONE;
+        case DC_SETUP_WIFI_PASS:
+            if (app->wifi.pass_len == 0) return DC_CTX_WIFI_PASS_EMPTY;
+            return app->wifi.pass_len < DC_WIFI_PASS_MIN ? DC_CTX_WIFI_PASS_SHORT : DC_CTX_WIFI_PASS;
+        case DC_SETUP_WIFI_JOIN:
+            switch (app->wifi.join) {
+            case DC_WIFI_JOINING:     return DC_CTX_WIFI_JOINING;
+            case DC_WIFI_JOINED:      return DC_CTX_WIFI_JOINED;
+            case DC_WIFI_CANNOT_JOIN: return DC_CTX_WIFI_REFUSED;
+            default:                  return DC_CTX_WIFI_FAILED;
+            }
         case DC_SETUP_PICKUP:
             if (app->pickup_seen >= app->pickup_expect) return DC_CTX_SETUP_PICKUP_OK;
             return app->setup_single ? DC_CTX_SETUP_PICKUP_REDO : DC_CTX_SETUP_PICKUP;
@@ -109,7 +121,6 @@ static void leave_setup(dc_app_t *app, uint64_t now_us)
 {
     app->phase = DC_PHASE_RUN;
     app->setup_single = false;
-    app->wifi_portal = false;
     app->pickup_found = false;
     app->stray_pulses = 0;
     show_screen(app, DC_SCREEN_SPINDLE, now_us);
@@ -127,6 +138,33 @@ static void finish_pickup(dc_app_t *app, bool working, uint64_t now_us)
     } else {
         app->setup_step = DC_SETUP_DONE;
     }
+}
+
+/* Wi-Fi is done with, one way or another: on to the next step of setup, or
+ * back to the System screen if it was opened from there. */
+static void finish_wifi(dc_app_t *app, uint64_t now_us)
+{
+    dc_wifi_clear_password(&app->wifi);
+    if (app->setup_single) {
+        leave_setup(app, now_us);
+        show_screen(app, DC_SCREEN_SYSTEM, now_us);
+    } else {
+        begin_pickup_step(app);
+    }
+}
+
+static void open_wifi_list(dc_app_t *app, uint64_t now_us)
+{
+    app->setup_step = DC_SETUP_WIFI_LIST;
+    dc_wifi_search(&app->wifi, now_us);
+}
+
+/* Back from the list, to wherever it was opened from. */
+static void close_wifi_list(dc_app_t *app, uint64_t now_us)
+{
+    dc_wifi_clear_password(&app->wifi);
+    if (app->setup_single && !app->wifi.saved) finish_wifi(app, now_us);
+    else app->setup_step = DC_SETUP_WIFI;
 }
 
 /* What one detent is worth in each of the knob's three gears. A slow turn is
@@ -156,23 +194,77 @@ static void setup_input(dc_app_t *app, dc_context_t ctx, dc_input_t in, int dete
         break;
     case DC_CTX_SETUP_WIFI:
         if (in == DC_IN_MODE) {
-            app->setup_step = DC_SETUP_CONTROLS;
+            if (app->setup_single) finish_wifi(app, now_us);
+            else app->setup_step = DC_SETUP_CONTROLS;
         } else if (in == DC_IN_TURN) {
             int c = (int)app->wifi_choice + (detents > 0 ? 1 : -1);
             if (c < 0) c = 0;
             if (c > DC_WIFI_CHOICES - 1) c = DC_WIFI_CHOICES - 1;
             app->wifi_choice = (uint8_t)c;
         } else if (app->wifi_choice == 0) {
-            app->setup_step = DC_SETUP_WIFI_PHONE;
-            app->wifi_portal = true;
+            open_wifi_list(app, now_us);
         } else {
-            begin_pickup_step(app);
+            if (app->setup_single) dc_wifi_forget(&app->wifi);
+            finish_wifi(app, now_us);
         }
         break;
-    case DC_CTX_SETUP_WIFI_PHONE:
-        app->wifi_portal = false;
-        if (in == DC_IN_MODE) app->setup_step = DC_SETUP_WIFI;
-        else begin_pickup_step(app);
+    case DC_CTX_WIFI_SEARCHING:
+        close_wifi_list(app, now_us);
+        break;
+    case DC_CTX_WIFI_NONE:
+    case DC_CTX_WIFI_LIST:
+        if (in == DC_IN_MODE) {
+            close_wifi_list(app, now_us);
+        } else if (in == DC_IN_SET) {
+            dc_wifi_search(&app->wifi, now_us);
+        } else if (in == DC_IN_TURN) {
+            dc_wifi_pick(&app->wifi, detents);
+        } else {
+            dc_wifi_choose(&app->wifi);
+            if (app->wifi.target.security == DC_WIFI_PASSWORD) {
+                app->setup_step = DC_SETUP_WIFI_PASS;
+            } else {
+                app->setup_step = DC_SETUP_WIFI_JOIN;
+                if (app->wifi.target.security == DC_WIFI_OPEN) dc_wifi_start_join(&app->wifi, now_us);
+            }
+        }
+        break;
+    case DC_CTX_WIFI_PASS_EMPTY:
+    case DC_CTX_WIFI_PASS_SHORT:
+    case DC_CTX_WIFI_PASS:
+        switch (in) {
+        case DC_IN_MODE: app->setup_step = DC_SETUP_WIFI_LIST; break; /* what was typed is kept */
+        case DC_IN_MATL: dc_wifi_next_keys(&app->wifi); break;
+        case DC_IN_MUTE:
+            dc_wifi_delete(&app->wifi);
+            dc_hold_start(&app->delete_hold, now_us);
+            break;
+        case DC_IN_TURN: dc_wifi_move_key(&app->wifi, detents); break;
+        case DC_IN_PUSH: dc_wifi_type(&app->wifi); break;
+        case DC_IN_SET:
+            app->setup_step = DC_SETUP_WIFI_JOIN;
+            dc_wifi_start_join(&app->wifi, now_us);
+            break;
+        }
+        break;
+    case DC_CTX_WIFI_JOINING:
+        dc_wifi_cancel_join(&app->wifi);
+        app->setup_step = app->wifi.target.security == DC_WIFI_PASSWORD ? DC_SETUP_WIFI_PASS : DC_SETUP_WIFI_LIST;
+        break;
+    case DC_CTX_WIFI_FAILED:
+        if (in == DC_IN_MODE) {
+            app->setup_step = DC_SETUP_WIFI_LIST;
+        } else if (dc_wifi_check_password(&app->wifi)) {
+            app->setup_step = DC_SETUP_WIFI_PASS; /* with what was typed, to be put right */
+        } else {
+            dc_wifi_start_join(&app->wifi, now_us);
+        }
+        break;
+    case DC_CTX_WIFI_REFUSED:
+        app->setup_step = DC_SETUP_WIFI_LIST;
+        break;
+    case DC_CTX_WIFI_JOINED:
+        finish_wifi(app, now_us);
         break;
     case DC_CTX_SETUP_PICKUP:
     case DC_CTX_SETUP_PICKUP_REDO:
@@ -298,6 +390,12 @@ static void run_input(dc_app_t *app, dc_context_t ctx, dc_input_t in, int detent
             app->phase = DC_PHASE_SETUP;
             app->setup_single = true;
             begin_pickup_step(app);
+        } else if (app->system_choice == 1) {
+            app->phase = DC_PHASE_SETUP;
+            app->setup_single = true;
+            app->wifi_choice = 0;
+            if (app->wifi.saved) app->setup_step = DC_SETUP_WIFI; /* change it or forget it */
+            else open_wifi_list(app, now_us);
         } else {
             app->phase = DC_PHASE_SETUP;
             app->setup_single = false;
@@ -313,6 +411,7 @@ static void run_input(dc_app_t *app, dc_context_t ctx, dc_input_t in, int detent
 void dc_app_input(dc_app_t *app, dc_input_t in, int detents, uint64_t now_us)
 {
     dc_context_t ctx = dc_app_context(app);
+    dc_hold_stop(&app->delete_hold); /* using any other control ends a repeat */
     if (ctx == DC_CTX_RESET) return;
     if (ctx == DC_CTX_BOOT) {
         /* Any control skips the start-up animation, nothing more. MODE and MUTE
@@ -331,7 +430,7 @@ static void factory_reset(dc_app_t *app, uint64_t now_us)
 {
     dc_settings_defaults(&app->settings, app->machine);
     dc_app_save_now(app);
-    app->wipe_wifi = true;
+    dc_wifi_forget(&app->wifi);
     app->screen = DC_SCREEN_SPINDLE;
     app->edit = DC_EDIT_NONE;
     app->chart_threads = false;
@@ -339,7 +438,6 @@ static void factory_reset(dc_app_t *app, uint64_t now_us)
     app->system_choice = 0;
     app->pickup_found = false;
     app->pickup_dismissed = false;
-    app->wifi_joined = false;
     start_tach(app, now_us);
     app->reset_done = true;
     app->reset_left_s = 0;
@@ -347,6 +445,7 @@ static void factory_reset(dc_app_t *app, uint64_t now_us)
 
 void dc_app_keys_held(dc_app_t *app, uint8_t keys, uint64_t now_us)
 {
+    if (dc_hold_step(&app->delete_hold, (keys & (1u << DC_IN_MUTE)) != 0, now_us)) dc_wifi_delete(&app->wifi);
     if (app->phase != DC_PHASE_BOOT) return;
     bool both = (keys & DC_RESET_KEYS) == DC_RESET_KEYS;
     if (!app->reset_tracking) {
@@ -409,16 +508,8 @@ void dc_app_tick(dc_app_t *app, uint64_t now_us, dc_presence_t presence)
         !app->pickup_dismissed) {
         app->pickup_found = true;
     }
+    dc_wifi_tick(&app->wifi, now_us);
     if (app->dirty && now_us - app->dirty_since_us >= SAVE_DELAY_US) dc_app_save_now(app);
-}
-
-void dc_app_wifi_result(dc_app_t *app, bool joined)
-{
-    app->wifi_joined = joined;
-    if (app->phase == DC_PHASE_SETUP && app->setup_step == DC_SETUP_WIFI_PHONE && joined) {
-        app->wifi_portal = false;
-        begin_pickup_step(app);
-    }
 }
 
 uint32_t dc_app_target_rpm(const dc_app_t *app)
