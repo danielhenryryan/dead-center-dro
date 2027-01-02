@@ -1,8 +1,9 @@
 # Circuit boards for the second version
 
-The owner has approved this plan and the base board's schematic (revision
-A). The control board's schematic (revision A) and a first layout are drawn
-and are with the owner for review. The base board is not laid out. Nothing is laid out, ordered or built. The prototype's wiring is in
+The owner has approved this plan and both boards' layouts. The base board's
+schematic is at revision C and the control board's at revision A. The files
+for the board maker are written. Nothing is ordered or built. The
+prototype's wiring is in
 [HARDWARE](HARDWARE.md); this page is only about the second version.
 
 The board design files are KiCad files, kept with the housing's CAD files and
@@ -101,7 +102,7 @@ a deeper base:
   because it cannot pass them. Taking the board out again means taking those
   out first. Unplugging a lead does not.
 
-### Its layout (first pass, not ordered)
+### Its layout (approved by the owner, not ordered)
 
 `layout_base.py` in the boards folder writes the layout from the same list as
 the schematic, as the control board's script does.
@@ -170,9 +171,9 @@ The socket's pins are laid out to match, EN toward the middle of the board
 and OUT+ toward its left edge, and both ends are named in print. An earlier
 layout had this order reversed.
 
-What was not checked: the height of the fuse holder with a fuse in it, taken as 16 mm;
-and the depth of a side-entry connector below the board, taken as 7 mm. No
-files for the board maker have been written.
+What was not checked: the height of the fuse holder with a fuse in it,
+taken as 16 mm; and the depth of a side-entry connector below the board,
+taken as 7 mm.
 
 ### ESP32-C6 pins (proposed)
 
@@ -252,7 +253,7 @@ types. In the second housing's model the back shell's inner wall is about
 does not clear. The six support posts, the switch legs, the knob's body and
 the four screw heads all share that face.
 
-### Its layout (first pass, not ordered)
+### Its layout (approved by the owner, not ordered)
 
 Positions are from the middle of the control strip, x to the right and z up,
 seen from the front. The keys are on the front; everything else is on the
@@ -274,13 +275,15 @@ No copper is left under the knob's body, its nut or the screw heads. Ground
 is a filled area on both sides.
 
 What was checked: KiCad's design-rule check on the routed board reports no
-clearance faults, no shorts and no unconnected pads (its other 32 notes are
-about library links and printed labels). The connector and plug positions
+clearance faults, no shorts and no unconnected pads (its other 31 notes are
+about library links and printed labels). The board was routed again when
+the logo was added, with ground now joined by tracks as well as by the
+filled copper; the parts did not move. The connector and plug positions
 were checked by calculation against the housing model's numbers for the
 posts, switch legs, knob, screw heads, the sloped right wall and the depth.
 
-What was not: the board has not been put into the housing's 3D model, and
-nothing has been built. The solder tails of the back's parts come through
+In the housing's model it is drawn as blocks and sits 0.2 mm off the back
+shell's posts as intended. Nothing has been built. The solder tails of the back's parts come through
 the front, where the button pad's flange leaves about 2.3 mm: they are to
 be trimmed flush.
 
@@ -292,6 +295,34 @@ thin printed ring that sits on the board. The button pad does not change.
 The pins are the prototype's: MODE IO28, MATL IO29, SET IO30, MUTE IO31,
 knob A IO2, knob B IO3, knob push IO4, and ground. The header's 3V3, IO5,
 IO34 and IO36 are not connected.
+
+## Files for the board maker
+
+`tools/make_fab.py` in the boards folder writes each board's Gerber layers
+and drill files and zips them for JLCPCB: Protel file names, no X2
+extensions, printing kept off the pads, drill files in millimeters with
+plated and unplated holes apart. Both boards are two layers, 1.6 mm thick.
+
+| Board | Size | Plated holes | Unplated holes |
+|---|---|---|---|
+| Base board, revision C | 138.1 x 106.6 mm | 262 (168 pads, 94 vias) | 6 |
+| Control board, revision A | 187.1 x 52.1 mm | 60 (54 pads, 6 vias) | 8 |
+
+Printed on the boards: the owner's Dead Center logo (read from his SVG by
+`tools/logo.py`), the board's name and its revision, which is its
+schematic's. The base board carries them on both faces, the control board on
+its back. Each board also carries the text JLCJLCJLCJLC on an out-of-the-way
+spot, which is where JLCPCB prints its order number when asked to. Printed
+text is no finer than 0.15 mm. On the base board each resistor's name is
+inside its own outline, and the six 100 pF capacitors share one label.
+
+What was checked: the drill files hold exactly as many holes as the boards
+have pads and vias, and pictures drawn back from the Gerber files were
+looked over on both faces of both boards. Full-size paper prints are in the
+boards folder for laying the real parts on before ordering.
+
+What was not: no one else has reviewed the boards, no part has been tried
+on a paper print, and JLCPCB's own check has not been run.
 
 ## Leads
 
