@@ -347,8 +347,8 @@ must not be reheated.
 
 The ESP32-C6 needs its own small firmware: time-stamp the pickup's pulses,
 count the scales later, and send both to the display over CAN. The display
-can then update it over the same two wires. The message format is not
-designed yet.
+can then update it over the same two wires. The message format is proposed
+in [CAN](CAN.md); none of it is written or tested.
 
 ### What the display's firmware work asks of it
 
@@ -407,6 +407,6 @@ spare. To be measured again on the second version's own bench.
   posts as intended, with 3.5 mm from its display lead's plug room to the
   touch panel.
 - The fuse holder's height with a fuse in it.
-- The CAN message format and bit rate. The rules it must follow are proposed
-  under "Second firmware".
+- The CAN message format, proposed in [CAN](CAN.md), and its bit rate, both
+  untried.
 - The C6's flash layout.

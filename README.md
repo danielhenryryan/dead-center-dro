@@ -118,7 +118,7 @@ tools/screenshots.sh              # redraw every screen into docs/screens
 | `tests/` | Unit tests for `core/` and for the machine profile tool |
 | `tools/` | Machine profiles (`machines.py`), screenshots, fonts, and the security check |
 | `firmware/` | ESP-IDF project for the display board (just started: the screens, keys and knob work on the board, and it remembers its settings, but there is no pickup yet; see [its plan](firmware/README.md)) |
-| `docs/` | [Requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [machines](docs/MACHINES.md), [hardware and wiring](docs/HARDWARE.md), [roadmap](docs/ROADMAP.md), [interface design](docs/ui-design.md) |
+| `docs/` | [Requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [machines](docs/MACHINES.md), [hardware and wiring](docs/HARDWARE.md), [second version's boards](docs/BOARDS.md), [base-to-display messages](docs/CAN.md), [roadmap](docs/ROADMAP.md), [interface design](docs/ui-design.md) |
 
 ## Safety
 

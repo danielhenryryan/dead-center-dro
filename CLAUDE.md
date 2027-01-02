@@ -12,6 +12,8 @@ Read these before changing anything:
 - `docs/HARDWARE.md`: every wire, pin and connector.
 - `docs/MACHINES.md`: machine profiles, and how a machine is added.
 - `docs/ROADMAP.md`: what comes next.
+- `docs/BOARDS.md`: the second version's circuit boards.
+- `docs/CAN.md`: the messages between the base and the display (proposed).
 - `docs/ui-design.md`: colors, type, timing and screen designs.
 
 ## Where work happens
@@ -39,6 +41,7 @@ as the change, not later:
 | A machine's speeds, marks, lever names, chart or wording | `machines/<id>.json`, then `tools/machines.py build` |
 | What a profile can hold (a new field or limit) | `machines/machine.schema.json`, `tools/machines.py`, `core/include/dc/dc_machine.h`, `docs/MACHINES.md` |
 | A milestone is reached or re-planned | `docs/ROADMAP.md` |
+| A message between the base and the display, or its timing | `docs/CAN.md` |
 | A screen changes | `tools/screenshots.sh`, and commit `docs/screens` |
 | Build steps, rules or conventions | this file and `README.md` |
 
