@@ -93,7 +93,7 @@ proven on the lathe yet.
 
 | Requirement | Status |
 |---|---|
-| A full reset erases every setting, so the next power-up starts with first-time setup | Done. Erasing a saved Wi-Fi network with it has not been tried on the prototype |
+| A full reset erases every setting, so the next power-up starts with first-time setup | Done. Tested on the prototype, with a Wi-Fi network saved |
 | The full reset is hidden: switch on while holding MODE and MUTE, and keep holding for 6 seconds. It is not on any screen | Done |
 | The reset cannot happen by accident: the keys must already be down at power-on, a warning counts down, and letting go cancels | Done |
 | The spindle pickup's calibration is its magnets per turn: 8 for the standard collar, 1 to 16 settable for other rigs | Done |

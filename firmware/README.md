@@ -168,8 +168,9 @@ seconds in all. A weak signal may end the same way, so the screen then says to
 check the password first, and the router second. Another time the password was
 plainly refused, and the screen said it was incorrect.
 
-**Not tested yet:** a full reset with a network saved, and a second kind of
-router.
+A full reset with a network saved erased it.
+
+**Not tested yet:** a second kind of router.
 
 ## Rules that apply here
 
