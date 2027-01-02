@@ -163,9 +163,14 @@ A socket's lead cannot have its plug fitted before the socket is in the
 shell: a 4-way plug does not pass a GX12 socket's hole or nut. Its contacts
 are crimped first and pushed into the plug afterward.
 
-What was not checked: the converter's pin order as it sits on its header
-(the layout assumes EN is the left pin, seen with the parts up and the pins
-nearest); the height of the fuse holder with a fuse in it, taken as 16 mm;
+The converter sits parts up, with its 5-pin header soldered on its labeled
+side. Held that way with the pins nearest, EN is the right-hand pin: the
+owner read it off the module, and the maker's pictures of both faces agree.
+The socket's pins are laid out to match, EN toward the middle of the board
+and OUT+ toward its left edge, and both ends are named in print. An earlier
+layout had this order reversed.
+
+What was not checked: the height of the fuse holder with a fuse in it, taken as 16 mm;
 and the depth of a side-entry connector below the board, taken as 7 mm. No
 files for the board maker have been written.
 
@@ -357,7 +362,6 @@ spare. To be measured again on the second version's own bench.
 
 ## Still open
 
-- Which side the DROK board's header is soldered on.
 - How the plug-in boards are held against vibration: the DROK and LM73100
   boards each hang from one row of pins.
 - U2's cut-off, measured.
