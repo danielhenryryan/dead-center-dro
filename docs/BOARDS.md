@@ -2,7 +2,8 @@
 
 The owner has approved this plan and both boards' layouts. The base board's
 schematic is at revision C and the control board's at revision A. The files
-for the board maker are written. Nothing is ordered or built. The
+for the board maker are written, and the owner ordered both boards from
+JLCPCB on January 1, 2027. Nothing is built. The
 prototype's wiring is in
 [HARDWARE](HARDWARE.md); this page is only about the second version.
 
@@ -102,7 +103,7 @@ a deeper base:
   because it cannot pass them. Taking the board out again means taking those
   out first. Unplugging a lead does not.
 
-### Its layout (approved by the owner, not ordered)
+### Its layout (approved by the owner, ordered)
 
 `layout_base.py` in the boards folder writes the layout from the same list as
 the schematic, as the control board's script does.
@@ -253,7 +254,7 @@ types. In the second housing's model the back shell's inner wall is about
 does not clear. The six support posts, the switch legs, the knob's body and
 the four screw heads all share that face.
 
-### Its layout (approved by the owner, not ordered)
+### Its layout (approved by the owner, ordered)
 
 Positions are from the middle of the control strip, x to the right and z up,
 seen from the front. The keys are on the front; everything else is on the
