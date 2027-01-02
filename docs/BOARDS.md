@@ -311,9 +311,9 @@ plated and unplated holes apart. Both boards are two layers, 1.6 mm thick.
 Printed on the boards: the owner's Dead Center logo (read from his SVG by
 `tools/logo.py`), the board's name and its revision, which is its
 schematic's. The base board carries them on both faces, the control board on
-its back. Each board also carries the text JLCJLCJLCJLC on an out-of-the-way
-spot, which is where JLCPCB prints its order number when asked to. Printed
-text is no finer than 0.15 mm. On the base board each resistor's name is
+its back. Neither board carries a marker for JLCPCB's order number: the
+owner orders with that number left off. Printed text is no finer than
+0.15 mm. On the base board each resistor's name is
 inside its own outline, and the six 100 pF capacitors share one label.
 
 What was checked: the drill files hold exactly as many holes as the boards
@@ -323,6 +323,11 @@ boards folder for laying the real parts on before ordering.
 
 What was not: no one else has reviewed the boards, no part has been tried
 on a paper print, and JLCPCB's own check has not been run.
+
+Every part on both boards is through-hole and soldered by hand with an
+iron. There is nothing for solder paste, a stencil or a hotplate, and the
+files hold no paste layers. The three modules arrive already assembled and
+must not be reheated.
 
 ## Leads
 
